@@ -16,13 +16,18 @@ jobs:
       - name: Node.js kur
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
 
       - name: Java 17 kur
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: "temurin"
           java-version: "17"
+
+      - name: Web dosyalarını www klasörüne kopyala
+        run: |
+          mkdir -p www
+          cp index.html style.css app.js www/
 
       - name: Capacitor bağımlılıklarını hazırla
         run: |
@@ -30,12 +35,6 @@ jobs:
             npm init -y
           fi
           npm install @capacitor/core @capacitor/cli @capacitor/android
-
-      - name: Capacitor config oluştur (yoksa)
-        run: |
-          if [ ! -f "capacitor.config.json" ] && [ ! -f "capacitor.config.ts" ]; then
-            npx cap init "IsaxAri" "com.isaxteknoloji.isaxari" --web-dir .
-          fi
 
       - name: Android projesini oluştur (yoksa)
         run: |
