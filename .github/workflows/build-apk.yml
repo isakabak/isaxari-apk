@@ -1,0 +1,59 @@
+name: Build IsaxAri APK
+
+on:
+  push:
+    branches: ["main", "master"]
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Node.js kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Java 17 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Capacitor bağımlılıklarını hazırla
+        run: |
+          if [ ! -f "package.json" ]; then
+            npm init -y
+          fi
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+
+      - name: Capacitor config oluştur (yoksa)
+        run: |
+          if [ ! -f "capacitor.config.json" ] && [ ! -f "capacitor.config.ts" ]; then
+            npx cap init "IsaxAri" "com.isaxteknoloji.isaxari" --web-dir .
+          fi
+
+      - name: Android projesini oluştur (yoksa)
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+
+      - name: Capacitor Android senkronize et
+        run: npx cap sync android
+
+      - name: Debug APK derle
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: APK dosyasını Artifact olarak yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: isaxari-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
