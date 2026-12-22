@@ -27,7 +27,8 @@ jobs:
       - name: Web dosyalarını www klasörüne kopyala
         run: |
           mkdir -p www
-          cp index.html style.css app.js www/
+          cp -v index.html style.css app.js www/
+          ls -la www
 
       - name: Capacitor bağımlılıklarını hazırla
         run: |
