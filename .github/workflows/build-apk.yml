@@ -2,7 +2,7 @@ name: Build IsaxAri APK
 
 on:
   push:
-    branches: ["main", "master"]
+    branches: ["ana", "main", "master"]
   workflow_dispatch:
 
 jobs:
@@ -26,7 +26,10 @@ jobs:
 
       - name: Web dosyalarını www klasörüne kopyala
         run: |
+          rm -rf www
           mkdir -p www
+          ls -la
+          test -f index.html
           cp -v index.html style.css app.js www/
           ls -la www
 
