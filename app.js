@@ -1,4 +1,10 @@
-const STORAGE_KEY = "isaxari_saha_v1";
+const USERS_KEY = "isaxari_users_v1";
+const SESSION_KEY = "isaxari_session_v1";
+const THEME_KEY = "isaxari_theme";
+
+const DEFAULT_USERS = [
+  { username: "isaxari", displayName: "İsa Kabak", password: "1234" }
+];
 
 const DEFAULT_DATA = {
   hives: [
@@ -10,7 +16,8 @@ const DEFAULT_DATA = {
       location: "Saray Mah.",
       weight: 38.2,
       status: "Sağlıklı",
-      queen: "Ana Arı: Var (Sarı Boyalı, 2024)",
+      queenYear: 2024,
+      queenNote: "Ana Arı: Var",
       temp: "34.5°C",
       humidity: "%58",
       pollen: "İyi",
@@ -24,66 +31,64 @@ const DEFAULT_DATA = {
       location: "Saray Mah.",
       weight: 42.1,
       status: "Hasada Hazır",
-      queen: "Ana Arı: Var (Boyalı)",
+      queenYear: 2025,
+      queenNote: "Ana Arı: Var",
       temp: "34.8°C",
       humidity: "%62",
       pollen: "Çok İyi",
       updatedAt: "Bugün"
-    },
-    {
-      id: "k3",
-      name: "Kovan #03",
-      breed: "Karniyol Irkı",
-      frames: 9,
-      location: "Gülnar Yayla",
-      weight: 36.8,
-      status: "Sağlıklı",
-      queen: "Ana Arı: Var",
-      temp: "34.1°C",
-      humidity: "%59",
-      pollen: "Normal",
-      updatedAt: "Dün"
-    },
-    {
-      id: "k4",
-      name: "Kovan #04",
-      breed: "Kafkas Irkı",
-      frames: 7,
-      location: "Saray Mah.",
-      weight: 28.5,
-      status: "Takip",
-      queen: "Ana Arı: Kontrol Edilecek",
-      temp: "33.9°C",
-      humidity: "%55",
-      pollen: "Zayıf",
-      updatedAt: "2 gün önce"
     }
   ],
-  controls: [
-    {
-      id: "c1",
-      hiveId: "k4",
-      hiveName: "Kovan #04",
-      date: "2026-12-23",
-      note: "Ana arı görüldü, polen girişi düzenli.",
-      queenStatus: "Ana Var"
-    }
-  ],
-  harvests: [
-    {
-      id: "h1",
-      hiveId: "k2",
-      hiveName: "Kovan #02",
-      date: "2026-08-18",
-      amount: 52.4,
-      note: "Süzme çiçek balı"
-    }
-  ]
+  controls: [],
+  feedings: [],
+  harvests: []
 };
 
-let state = loadState();
+/* Tema */
+const themeToggleBtn = document.getElementById("themeToggleBtn");
+function applyTheme(theme) {
+  const isDark = theme === "dark";
+  document.body.classList.toggle("dark-theme", isDark);
+  themeToggleBtn.textContent = isDark ? "☀️ Açık Tema" : "🌙 Koyu Tema";
+  localStorage.setItem(THEME_KEY, theme);
+}
+applyTheme(localStorage.getItem(THEME_KEY) || "light");
+themeToggleBtn.onclick = () => {
+  applyTheme(document.body.classList.contains("dark-theme") ? "light" : "dark");
+};
+
+/* Kullanıcı Yönetimi */
+function getUsers() {
+  try {
+    const raw = localStorage.getItem(USERS_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) && list.length ? list : structuredClone(DEFAULT_USERS);
+  } catch {
+    return structuredClone(DEFAULT_USERS);
+  }
+}
+
+function saveUsers(users) {
+  localStorage.setItem(USERS_KEY, JSON.stringify(users));
+}
+
+function getUserStorageKey(username) {
+  return `isaxari_data_${username.toLowerCase()}`;
+}
+
+let currentUser = null;
+let state = { hives: [], controls: [], feedings: [], harvests: [] };
 let activeTab = "panel";
 let searchQuery = "";
+
+const authScreen = document.getElementById("authScreen");
+const appShell = document.getElementById("appShell");
+const loginTabBtn = document.getElementById("loginTabBtn");
+const registerTabBtn = document.getElementById("registerTabBtn");
+const loginForm = document.getElementById("loginForm");
+const registerForm = document.getElementById("registerForm");
+const loginError = document.getElementById("loginError");
+const registerError = document.getElementById("registerError");
 
 const tabContent = document.getElementById("tabContent");
 const searchInput = document.getElementById("searchInput");
@@ -93,17 +98,117 @@ const modalTitle = document.getElementById("modalTitle");
 const modalForm = document.getElementById("modalForm");
 const closeModalBtn = document.getElementById("closeModalBtn");
 
-function loadState() {
+function loadUserData(username) {
+  const key = getUserStorageKey(username);
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : structuredClone(DEFAULT_DATA);
+    const raw = localStorage.getItem(key);
+    if (!raw) return structuredClone(DEFAULT_DATA);
+    const parsed = JSON.parse(raw);
+    return {
+      hives: Array.isArray(parsed.hives) ? parsed.hives : [],
+      controls: Array.isArray(parsed.controls) ? parsed.controls : [],
+      feedings: Array.isArray(parsed.feedings) ? parsed.feedings : [],
+      harvests: Array.isArray(parsed.harvests) ? parsed.harvests : []
+    };
   } catch {
     return structuredClone(DEFAULT_DATA);
   }
 }
 
 function saveState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  if (!currentUser) return;
+  localStorage.setItem(getUserStorageKey(currentUser.username), JSON.stringify(state));
+}
+
+function startSession(user) {
+  currentUser = user;
+  localStorage.setItem(SESSION_KEY, user.username);
+  state = loadUserData(user.username);
+  document.getElementById("activeUserDisplayName").textContent = user.displayName;
+  document.getElementById("activeUserHandle").textContent = `@${user.username}`;
+  authScreen.classList.add("hidden");
+  appShell.classList.remove("hidden");
+  render();
+}
+
+function logout() {
+  currentUser = null;
+  localStorage.removeItem(SESSION_KEY);
+  appShell.classList.add("hidden");
+  authScreen.classList.remove("hidden");
+  loginForm.reset();
+  loginError.classList.add("hidden");
+}
+
+/* Giriş / Kayıt Sekme Geçişi */
+loginTabBtn.onclick = () => {
+  loginTabBtn.classList.add("active");
+  registerTabBtn.classList.remove("active");
+  loginForm.classList.remove("hidden");
+  registerForm.classList.add("hidden");
+  loginError.classList.add("hidden");
+};
+
+registerTabBtn.onclick = () => {
+  registerTabBtn.classList.add("active");
+  loginTabBtn.classList.remove("active");
+  registerForm.classList.remove("hidden");
+  loginForm.classList.add("hidden");
+  registerError.classList.add("hidden");
+};
+
+loginForm.onsubmit = (e) => {
+  e.preventDefault();
+  const username = document.getElementById("loginUsername").value.trim().toLowerCase();
+  const password = document.getElementById("loginPassword").value;
+  const users = getUsers();
+  const found = users.find((u) => u.username.toLowerCase() === username && u.password === password);
+  if (!found) {
+    loginError.textContent = "Kullanıcı adı veya şifre hatalı.";
+    loginError.classList.remove("hidden");
+    return;
+  }
+  loginError.classList.add("hidden");
+  startSession(found);
+};
+
+registerForm.onsubmit = (e) => {
+  e.preventDefault();
+  const displayName = document.getElementById("regDisplayName").value.trim();
+  const username = document.getElementById("regUsername").value.trim().toLowerCase().replace(/\s+/g, "");
+  const password = document.getElementById("regPassword").value;
+  const users = getUsers();
+
+  if (users.some((u) => u.username.toLowerCase() === username)) {
+    registerError.textContent = "Bu kullanıcı adı zaten alınmış.";
+    registerError.classList.remove("hidden");
+    return;
+  }
+
+  const newUser = { username, displayName, password };
+  users.push(newUser);
+  saveUsers(users);
+  registerError.classList.add("hidden");
+  registerForm.reset();
+  startSession(newUser);
+};
+
+document.getElementById("logoutBtn").onclick = logout;
+
+/* Ana Arı Yıllık Renk Kodu */
+function getQueenColorInfo(year) {
+  const y = Number(year);
+  if (!y || Number.isNaN(y)) return { label: "Belirtilmedi", hex: "#94a3b8", bg: "rgba(148,163,184,0.18)" };
+  const mod = y % 5;
+  if (mod === 0) return { label: `${y} Mavi`, hex: "#2563eb", bg: "rgba(37,99,235,0.14)" };
+  if (mod === 1) return { label: `${y} Beyaz`, hex: "#ffffff", bg: "rgba(226,232,240,0.4)" };
+  if (mod === 2) return { label: `${y} Sarı`, hex: "#eab308", bg: "rgba(234,179,8,0.18)" };
+  if (mod === 3) return { label: `${y} Kırmızı`, hex: "#dc2626", bg: "rgba(220,38,38,0.14)" };
+  return { label: `${y} Yeşil`, hex: "#16a34a", bg: "rgba(22,163,74,0.16)" };
+}
+
+function getLastFeeding(hiveId) {
+  return state.feedings.find((f) => f.hiveId === hiveId);
 }
 
 function updateStats() {
@@ -130,51 +235,63 @@ function filteredHives() {
   const q = searchQuery.trim().toLowerCase();
   if (!q) return state.hives;
   return state.hives.filter((h) =>
-    `${h.name} ${h.breed} ${h.location} ${h.status} ${h.queen}`.toLowerCase().includes(q)
+    `${h.name} ${h.breed} ${h.location} ${h.status} ${h.queenYear || ""} ${h.queenNote || ""}`
+      .toLowerCase()
+      .includes(q)
   );
 }
 
+/* Render Fonksiyonları */
 function renderPanel() {
   const hives = filteredHives();
   tabContent.innerHTML = `
     <div class="hives-grid">
       ${hives
-        .map(
-          (h) => `
-        <article class="hive-card">
-          <div class="hive-card-top">
-            <div>
-              <div class="hive-name">${h.name}</div>
-              <div class="hive-sub">${h.breed} • ${h.frames} Çerçeve • ${h.location}</div>
-            </div>
-            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
-              <span class="badge ${getBadgeClass(h.status)}">${h.status}</span>
-              <div class="icon-actions">
-                <button class="mini-btn" data-action="edit" data-id="${h.id}" type="button" title="Düzenle">✏️ Düzenle</button>
-                <button class="mini-btn danger" data-action="delete" data-id="${h.id}" type="button" title="Sil">🗑️ Sil</button>
+        .map((h) => {
+          const qc = getQueenColorInfo(h.queenYear || 2026);
+          const lastFeed = getLastFeeding(h.id);
+          return `
+          <article class="hive-card">
+            <div class="hive-card-top">
+              <div>
+                <div class="hive-name">${h.name}</div>
+                <div class="hive-sub">${h.breed} • ${h.frames} Çerçeve • ${h.location}</div>
+              </div>
+              <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+                <span class="badge ${getBadgeClass(h.status)}">${h.status}</span>
+                <div class="icon-actions">
+                  <button class="mini-btn" data-action="edit" data-id="${h.id}" type="button">✏️ Düzenle</button>
+                  <button class="mini-btn danger" data-action="delete" data-id="${h.id}" type="button">🗑️ Sil</button>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div class="hive-weight-row">
-            <span class="hive-weight-icon">🍯</span>
-            <span class="hive-weight">${Number(h.weight).toFixed(1)} kg</span>
-            <span class="hive-date">Son ölçüm: ${h.updatedAt}</span>
-          </div>
+            <div class="hive-weight-row">
+              <span class="hive-weight-icon">🍯</span>
+              <span class="hive-weight">${Number(h.weight).toFixed(1)} kg</span>
+              <span class="hive-date">Son ölçüm: ${h.updatedAt || "Bugün"}</span>
+            </div>
 
-          <div class="hive-meta">
-            <div>👑 ${h.queen}</div>
-            <div>🌡️ ${h.temp} • 💧 Nem: ${h.humidity} • 🌼 Polen: ${h.pollen}</div>
-          </div>
+            <div class="hive-meta">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span>👑 ${h.queenNote || "Ana Arı: Var"}</span>
+                <span class="queen-badge" style="background:${qc.bg}">
+                  <span class="q-dot" style="background:${qc.hex}"></span>${qc.label}
+                </span>
+              </div>
+              <div>🌡️ ${h.temp || "34.0°C"} • 💧 Nem: ${h.humidity || "%58"} • 🌼 Polen: ${h.pollen || "Normal"}</div>
+              <div class="feed-note-line">🧪 Son Besleme/İlaç: ${lastFeed ? `${lastFeed.type} (${lastFeed.date})` : "Kayıt yok"}</div>
+            </div>
 
-          <div class="card-actions">
-            <button class="action-btn" data-action="control" data-id="${h.id}" type="button">+ Kontrol</button>
-            <button class="action-btn ${h.status === "Hasada Hazır" ? "highlight" : ""}" data-action="harvest" data-id="${h.id}" type="button">🍯 Hasat Et</button>
-            <button class="action-btn" data-action="note" data-id="${h.id}" type="button">📝 Not Ekle</button>
-          </div>
-        </article>
-      `
-        )
+            <div class="card-actions">
+              <button class="action-btn" data-action="control" data-id="${h.id}" type="button">+ Kontrol</button>
+              <button class="action-btn" data-action="feed" data-id="${h.id}" type="button">🧪 Besle/İlaç</button>
+              <button class="action-btn ${h.status === "Hasada Hazır" ? "highlight" : ""}" data-action="harvest" data-id="${h.id}" type="button">🍯 Hasat</button>
+              <button class="action-btn" data-action="edit" data-id="${h.id}" type="button">📝 Düzenle</button>
+            </div>
+          </article>
+        `;
+        })
         .join("")}
     </div>
   `;
@@ -190,21 +307,22 @@ function renderHivesTab() {
       </div>
       <div class="item-list">
         ${hives
-          .map(
-            (h) => `
-          <div class="list-row">
-            <div>
-              <strong>${h.name}</strong> — ${h.breed}, ${h.frames} Çerçeve (${h.location})<br />
-              <small>${h.queen} • ${Number(h.weight).toFixed(1)} kg</small>
+          .map((h) => {
+            const qc = getQueenColorInfo(h.queenYear || 2026);
+            return `
+            <div class="list-row">
+              <div>
+                <strong>${h.name}</strong> — ${h.breed}, ${h.frames} Çerçeve (${h.location})<br />
+                <small>${h.queenNote || "Ana Arı: Var"} • <span class="q-dot" style="background:${qc.hex}"></span> ${qc.label} • ${Number(h.weight).toFixed(1)} kg</small>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span class="badge ${getBadgeClass(h.status)}">${h.status}</span>
+                <button class="mini-btn" data-action="edit" data-id="${h.id}" type="button">✏️ Düzenle</button>
+                <button class="mini-btn danger" data-action="delete" data-id="${h.id}" type="button">🗑️ Sil</button>
+              </div>
             </div>
-            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-              <span class="badge ${getBadgeClass(h.status)}">${h.status}</span>
-              <button class="mini-btn" data-action="edit" data-id="${h.id}" type="button">✏️ Düzenle</button>
-              <button class="mini-btn danger" data-action="delete" data-id="${h.id}" type="button">🗑️ Sil</button>
-            </div>
-          </div>
-        `
-          )
+          `;
+          })
           .join("")}
       </div>
     </div>
@@ -215,7 +333,7 @@ function renderHivesTab() {
 function renderControlsTab() {
   const q = searchQuery.trim().toLowerCase();
   const list = state.controls.filter((c) =>
-    `${c.hiveName} ${c.note} ${c.queenStatus}`.toLowerCase().includes(q)
+    `${c.hiveName} ${c.note} ${c.queenStatus} ${c.date}`.toLowerCase().includes(q)
   );
   tabContent.innerHTML = `
     <div class="section-card">
@@ -234,7 +352,11 @@ function renderControlsTab() {
                 <strong>${c.hiveName}</strong> (${c.date})<br />
                 <span>${c.note}</span>
               </div>
-              <span class="badge badge-healthy">${c.queenStatus}</span>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span class="badge badge-healthy">${c.queenStatus}</span>
+                <button class="mini-btn" data-action="edit-control" data-id="${c.id}" type="button">✏️ Düzenle</button>
+                <button class="mini-btn danger" data-action="delete-control" data-id="${c.id}" type="button">🗑️ Sil</button>
+              </div>
             </div>
           `
                 )
@@ -245,6 +367,44 @@ function renderControlsTab() {
     </div>
   `;
   document.getElementById("newControlInsideBtn").onclick = () => openControlModal();
+}
+
+function renderFeedingTab() {
+  const q = searchQuery.trim().toLowerCase();
+  const list = state.feedings.filter((f) =>
+    `${f.hiveName} ${f.type} ${f.amount} ${f.note} ${f.date}`.toLowerCase().includes(q)
+  );
+  tabContent.innerHTML = `
+    <div class="section-card">
+      <div class="section-header">
+        <div class="section-title">Besleme ve Varroa / İlaçlama Kayıtları (${list.length})</div>
+        <button class="primary-btn" id="newFeedInsideBtn" type="button">+ Besleme / İlaç Ekle</button>
+      </div>
+      <div class="item-list">
+        ${
+          list.length
+            ? list
+                .map(
+                  (f) => `
+            <div class="list-row">
+              <div>
+                <strong>${f.hiveName}</strong> (${f.date}) — <strong>${f.type}</strong> (${f.amount || "-"})<br />
+                <small>${f.note || "-"}</small>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <button class="mini-btn" data-action="edit-feed" data-id="${f.id}" type="button">✏️ Düzenle</button>
+                <button class="mini-btn danger" data-action="delete-feed" data-id="${f.id}" type="button">🗑️ Sil</button>
+              </div>
+            </div>
+          `
+                )
+                .join("")
+            : "<p>Henüz besleme veya ilaçlama kaydı yok.</p>"
+        }
+      </div>
+    </div>
+  `;
+  document.getElementById("newFeedInsideBtn").onclick = () => openFeedModal();
 }
 
 function renderSensorsTab() {
@@ -260,7 +420,7 @@ function renderSensorsTab() {
           <div class="list-row">
             <div>
               <strong>${h.name}</strong> • ${h.location}<br />
-              <small>Sıcaklık: ${h.temp} • Nem: ${h.humidity} • Polen: ${h.pollen}</small>
+              <small>Sıcaklık: ${h.temp || "34.0°C"} • Nem: ${h.humidity || "%58"} • Polen: ${h.pollen || "Normal"}</small>
             </div>
             <strong>${Number(h.weight).toFixed(1)} kg</strong>
           </div>
@@ -273,16 +433,20 @@ function renderSensorsTab() {
 }
 
 function renderHarvestTab() {
+  const q = searchQuery.trim().toLowerCase();
+  const list = state.harvests.filter((x) =>
+    `${x.hiveName} ${x.note || ""} ${x.date}`.toLowerCase().includes(q)
+  );
   tabContent.innerHTML = `
     <div class="section-card">
       <div class="section-header">
-        <div class="section-title">Bal Hasadı Kayıtları</div>
+        <div class="section-title">Bal Hasadı Kayıtları (${list.length})</div>
         <button class="primary-btn" id="newHarvestInsideBtn" type="button">+ Hasat Ekle</button>
       </div>
       <div class="item-list">
         ${
-          state.harvests.length
-            ? state.harvests
+          list.length
+            ? list
                 .map(
                   (x) => `
             <div class="list-row">
@@ -290,7 +454,11 @@ function renderHarvestTab() {
                 <strong>${x.hiveName}</strong> (${x.date})<br />
                 <small>${x.note || "-"}</small>
               </div>
-              <span class="badge badge-ready">${Number(x.amount).toFixed(1)} kg</span>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span class="badge badge-ready">${Number(x.amount).toFixed(1)} kg</span>
+                <button class="mini-btn" data-action="edit-harvest" data-id="${x.id}" type="button">✏️ Düzenle</button>
+                <button class="mini-btn danger" data-action="delete-harvest" data-id="${x.id}" type="button">🗑️ Sil</button>
+              </div>
             </div>
           `
                 )
@@ -308,6 +476,7 @@ function render() {
   if (activeTab === "panel") renderPanel();
   else if (activeTab === "kovanlar") renderHivesTab();
   else if (activeTab === "kontroller") renderControlsTab();
+  else if (activeTab === "besleme") renderFeedingTab();
   else if (activeTab === "sensorler") renderSensorsTab();
   else if (activeTab === "hasat") renderHarvestTab();
 }
@@ -335,30 +504,24 @@ function hiveOptions(selectedId) {
     .join("");
 }
 
+function queenYearOptions(selectedYear = 2026) {
+  return [2026, 2025, 2024, 2023, 2022]
+    .map((y) => {
+      const info = getQueenColorInfo(y);
+      return `<option value="${y}" ${Number(selectedYear) === y ? "selected" : ""}>${info.label}</option>`;
+    })
+    .join("");
+}
+
 function openControlModal(hiveId = "") {
   showModal(
     "Kontrol Kaydet",
     `
-      <div class="field">
-        <label>Kovan</label>
-        <select name="hiveId" required>${hiveOptions(hiveId)}</select>
-      </div>
-      <div class="field">
-        <label>Ana Arı Durumu</label>
-        <select name="queenStatus">
-          <option value="Ana Var">Ana Var</option>
-          <option value="Kontrol Edilecek">Kontrol Edilecek</option>
-          <option value="Ana Yok">Ana Yok</option>
-        </select>
-      </div>
-      <div class="field">
-        <label>Yeni Ağırlık (kg)</label>
-        <input name="weight" type="number" step="0.1" placeholder="Örn: 39.5" />
-      </div>
-      <div class="field">
-        <label>Not</label>
-        <textarea name="note" rows="3" required placeholder="Kovan durumu, polen, yem/şurup notu..."></textarea>
-      </div>
+      <div class="field"><label>Kovan</label><select name="hiveId" required>${hiveOptions(hiveId)}</select></div>
+      <div class="field"><label>Tarih</label><input name="date" type="date" value="${new Date().toISOString().slice(0, 10)}" required /></div>
+      <div class="field"><label>Ana Arı Durumu</label><select name="queenStatus"><option value="Ana Var">Ana Var</option><option value="Kontrol Edilecek">Kontrol Edilecek</option><option value="Ana Yok">Ana Yok</option></select></div>
+      <div class="field"><label>Yeni Ağırlık (kg)</label><input name="weight" type="number" step="0.1" placeholder="Örn: 39.5" /></div>
+      <div class="field"><label>Not</label><textarea name="note" rows="3" required placeholder="Kovan durumu, polen, yavru durumu..."></textarea></div>
       <button class="modal-submit" type="submit">Kaydet</button>
     `,
     (fd) => {
@@ -371,7 +534,7 @@ function openControlModal(hiveId = "") {
         id: "c" + Date.now(),
         hiveId: h.id,
         hiveName: h.name,
-        date: new Date().toISOString().slice(0, 10),
+        date: fd.get("date"),
         queenStatus: fd.get("queenStatus"),
         note: fd.get("note")
       });
@@ -379,22 +542,96 @@ function openControlModal(hiveId = "") {
   );
 }
 
+function openEditControlModal(id) {
+  const c = state.controls.find((x) => x.id === id);
+  if (!c) return;
+  showModal(
+    "Kontrol Kaydını Düzenle",
+    `
+      <div class="field"><label>Tarih</label><input name="date" type="date" value="${c.date}" required /></div>
+      <div class="field"><label>Ana Arı Durumu</label><select name="queenStatus"><option value="Ana Var" ${c.queenStatus === "Ana Var" ? "selected" : ""}>Ana Var</option><option value="Kontrol Edilecek" ${c.queenStatus === "Kontrol Edilecek" ? "selected" : ""}>Kontrol Edilecek</option><option value="Ana Yok" ${c.queenStatus === "Ana Yok" ? "selected" : ""}>Ana Yok</option></select></div>
+      <div class="field"><label>Not</label><textarea name="note" rows="3" required>${c.note}</textarea></div>
+      <button class="modal-submit" type="submit">Güncelle</button>
+    `,
+    (fd) => {
+      c.date = fd.get("date");
+      c.queenStatus = fd.get("queenStatus");
+      c.note = fd.get("note");
+    }
+  );
+}
+
+function deleteControl(id) {
+  if (!confirm("Bu kontrol kaydını silmek istediğine emin misin?")) return;
+  state.controls = state.controls.filter((x) => x.id !== id);
+  saveState();
+  render();
+}
+
+function openFeedModal(hiveId = "") {
+  showModal(
+    "Besleme / Varroa İlaçlama Kaydet",
+    `
+      <div class="field"><label>Kovan</label><select name="hiveId" required>${hiveOptions(hiveId)}</select></div>
+      <div class="field"><label>Tarih</label><input name="date" type="date" value="${new Date().toISOString().slice(0, 10)}" required /></div>
+      <div class="field"><label>İşlem Türü</label><select name="type"><option value="Şurup (1:1)">Şurup (1:1)</option><option value="Şurup (2:1)">Şurup (2:1)</option><option value="Fondan / Arı Keki">Fondan / Arı Keki</option><option value="Tamamlayıcı Arı Yemi">Tamamlayıcı Arı Yemi</option><option value="Varroa İlacı / Oksalik Asit">Varroa İlacı / Oksalik Asit</option></select></div>
+      <div class="field"><label>Miktar</label><input name="amount" type="text" required placeholder="Örn: 1.5 L veya 500 g" /></div>
+      <div class="field"><label>Not</label><textarea name="note" rows="2" placeholder="Uygulama notu..."></textarea></div>
+      <button class="modal-submit" type="submit">Kaydet</button>
+    `,
+    (fd) => {
+      const h = state.hives.find((x) => x.id === fd.get("hiveId"));
+      if (!h) return;
+      state.feedings.unshift({
+        id: "f" + Date.now(),
+        hiveId: h.id,
+        hiveName: h.name,
+        date: fd.get("date"),
+        type: fd.get("type"),
+        amount: fd.get("amount"),
+        note: fd.get("note")
+      });
+      h.updatedAt = "Bugün";
+    }
+  );
+}
+
+function openEditFeedModal(id) {
+  const f = state.feedings.find((x) => x.id === id);
+  if (!f) return;
+  showModal(
+    "Besleme / İlaç Kaydını Düzenle",
+    `
+      <div class="field"><label>Tarih</label><input name="date" type="date" value="${f.date}" required /></div>
+      <div class="field"><label>İşlem Türü</label><input name="type" value="${f.type}" required /></div>
+      <div class="field"><label>Miktar</label><input name="amount" value="${f.amount}" required /></div>
+      <div class="field"><label>Not</label><textarea name="note" rows="2">${f.note || ""}</textarea></div>
+      <button class="modal-submit" type="submit">Güncelle</button>
+    `,
+    (fd) => {
+      f.date = fd.get("date");
+      f.type = fd.get("type");
+      f.amount = fd.get("amount");
+      f.note = fd.get("note");
+    }
+  );
+}
+
+function deleteFeed(id) {
+  if (!confirm("Bu besleme/ilaç kaydını silmek istediğine emin misin?")) return;
+  state.feedings = state.feedings.filter((x) => x.id !== id);
+  saveState();
+  render();
+}
+
 function openHarvestModal(hiveId = "") {
   showModal(
     "Bal Hasadı Kaydet",
     `
-      <div class="field">
-        <label>Kovan</label>
-        <select name="hiveId" required>${hiveOptions(hiveId)}</select>
-      </div>
-      <div class="field">
-        <label>Hasat Miktarı (kg)</label>
-        <input name="amount" type="number" step="0.1" required placeholder="Örn: 14.5" />
-      </div>
-      <div class="field">
-        <label>Not</label>
-        <input name="note" type="text" placeholder="Örn: Süzme çiçek balı" />
-      </div>
+      <div class="field"><label>Kovan</label><select name="hiveId" required>${hiveOptions(hiveId)}</select></div>
+      <div class="field"><label>Tarih</label><input name="date" type="date" value="${new Date().toISOString().slice(0, 10)}" required /></div>
+      <div class="field"><label>Hasat Miktarı (kg)</label><input name="amount" type="number" step="0.1" required placeholder="Örn: 14.5" /></div>
+      <div class="field"><label>Not</label><input name="note" type="text" placeholder="Örn: Süzme çiçek balı" /></div>
       <button class="modal-submit" type="submit">Hasadı Kaydet</button>
     `,
     (fd) => {
@@ -404,7 +641,7 @@ function openHarvestModal(hiveId = "") {
         id: "h" + Date.now(),
         hiveId: h.id,
         hiveName: h.name,
-        date: new Date().toISOString().slice(0, 10),
+        date: fd.get("date"),
         amount: Number(fd.get("amount")),
         note: fd.get("note")
       });
@@ -414,38 +651,43 @@ function openHarvestModal(hiveId = "") {
   );
 }
 
+function openEditHarvestModal(id) {
+  const x = state.harvests.find((h) => h.id === id);
+  if (!x) return;
+  showModal(
+    "Hasat Kaydını Düzenle",
+    `
+      <div class="field"><label>Tarih</label><input name="date" type="date" value="${x.date}" required /></div>
+      <div class="field"><label>Hasat Miktarı (kg)</label><input name="amount" type="number" step="0.1" value="${x.amount}" required /></div>
+      <div class="field"><label>Not</label><input name="note" type="text" value="${x.note || ""}" /></div>
+      <button class="modal-submit" type="submit">Güncelle</button>
+    `,
+    (fd) => {
+      x.date = fd.get("date");
+      x.amount = Number(fd.get("amount"));
+      x.note = fd.get("note");
+    }
+  );
+}
+
+function deleteHarvest(id) {
+  if (!confirm("Bu hasat kaydını silmek istediğine emin misin?")) return;
+  state.harvests = state.harvests.filter((x) => x.id !== id);
+  saveState();
+  render();
+}
+
 function openAddHiveModal() {
   showModal(
     "Yeni Kovan Ekle",
     `
-      <div class="field">
-        <label>Kovan Adı</label>
-        <input name="name" required placeholder="Örn: Kovan #05" />
-      </div>
-      <div class="field">
-        <label>Irk</label>
-        <input name="breed" value="Anadolu Irkı" required />
-      </div>
-      <div class="field">
-        <label>Çerçeve Sayısı</label>
-        <input name="frames" type="number" value="10" required />
-      </div>
-      <div class="field">
-        <label>Arılık / Konum</label>
-        <input name="location" value="Saray Mah." required />
-      </div>
-      <div class="field">
-        <label>Ağırlık (kg)</label>
-        <input name="weight" type="number" step="0.1" value="30.0" required />
-      </div>
-      <div class="field">
-        <label>Durum</label>
-        <select name="status">
-          <option value="Sağlıklı">Sağlıklı</option>
-          <option value="Hasada Hazır">Hasada Hazır</option>
-          <option value="Takip">Takip</option>
-        </select>
-      </div>
+      <div class="field"><label>Kovan Adı</label><input name="name" required placeholder="Örn: Kovan #03" /></div>
+      <div class="field"><label>Irk</label><input name="breed" value="Anadolu Irkı" required /></div>
+      <div class="field"><label>Çerçeve Sayısı</label><input name="frames" type="number" value="10" required /></div>
+      <div class="field"><label>Arılık / Konum</label><input name="location" value="Saray Mah." required /></div>
+      <div class="field"><label>Ağırlık (kg)</label><input name="weight" type="number" step="0.1" value="30.0" required /></div>
+      <div class="field"><label>Ana Arı Yılı</label><select name="queenYear">${queenYearOptions(2026)}</select></div>
+      <div class="field"><label>Durum</label><select name="status"><option value="Sağlıklı">Sağlıklı</option><option value="Hasada Hazır">Hasada Hazır</option><option value="Takip">Takip</option></select></div>
       <button class="modal-submit" type="submit">Kovanı Ekle</button>
     `,
     (fd) => {
@@ -457,7 +699,8 @@ function openAddHiveModal() {
         location: fd.get("location"),
         weight: Number(fd.get("weight")),
         status: fd.get("status"),
-        queen: "Ana Arı: Var",
+        queenYear: Number(fd.get("queenYear")),
+        queenNote: "Ana Arı: Var",
         temp: "34.0°C",
         humidity: "%58",
         pollen: "Normal",
@@ -470,42 +713,17 @@ function openAddHiveModal() {
 function openEditHiveModal(hiveId) {
   const h = state.hives.find((x) => x.id === hiveId);
   if (!h) return;
-
   showModal(
     `${h.name} — Düzenle`,
     `
-      <div class="field">
-        <label>Kovan Adı</label>
-        <input name="name" value="${h.name}" required />
-      </div>
-      <div class="field">
-        <label>Irk</label>
-        <input name="breed" value="${h.breed}" required />
-      </div>
-      <div class="field">
-        <label>Çerçeve Sayısı</label>
-        <input name="frames" type="number" value="${h.frames}" required />
-      </div>
-      <div class="field">
-        <label>Arılık / Konum</label>
-        <input name="location" value="${h.location}" required />
-      </div>
-      <div class="field">
-        <label>Ağırlık (kg)</label>
-        <input name="weight" type="number" step="0.1" value="${h.weight}" required />
-      </div>
-      <div class="field">
-        <label>Ana Arı Bilgisi</label>
-        <input name="queen" value="${h.queen}" />
-      </div>
-      <div class="field">
-        <label>Durum</label>
-        <select name="status">
-          <option value="Sağlıklı" ${h.status === "Sağlıklı" ? "selected" : ""}>Sağlıklı</option>
-          <option value="Hasada Hazır" ${h.status === "Hasada Hazır" ? "selected" : ""}>Hasada Hazır</option>
-          <option value="Takip" ${h.status === "Takip" ? "selected" : ""}>Takip</option>
-        </select>
-      </div>
+      <div class="field"><label>Kovan Adı</label><input name="name" value="${h.name}" required /></div>
+      <div class="field"><label>Irk</label><input name="breed" value="${h.breed}" required /></div>
+      <div class="field"><label>Çerçeve Sayısı</label><input name="frames" type="number" value="${h.frames}" required /></div>
+      <div class="field"><label>Arılık / Konum</label><input name="location" value="${h.location}" required /></div>
+      <div class="field"><label>Ağırlık (kg)</label><input name="weight" type="number" step="0.1" value="${h.weight}" required /></div>
+      <div class="field"><label>Ana Arı Yılı</label><select name="queenYear">${queenYearOptions(h.queenYear || 2026)}</select></div>
+      <div class="field"><label>Ana Arı Notu</label><input name="queenNote" value="${h.queenNote || "Ana Arı: Var"}" /></div>
+      <div class="field"><label>Durum</label><select name="status"><option value="Sağlıklı" ${h.status === "Sağlıklı" ? "selected" : ""}>Sağlıklı</option><option value="Hasada Hazır" ${h.status === "Hasada Hazır" ? "selected" : ""}>Hasada Hazır</option><option value="Takip" ${h.status === "Takip" ? "selected" : ""}>Takip</option></select></div>
       <button class="modal-submit" type="submit">Değişiklikleri Kaydet</button>
     `,
     (fd) => {
@@ -514,7 +732,8 @@ function openEditHiveModal(hiveId) {
       h.frames = Number(fd.get("frames"));
       h.location = fd.get("location");
       h.weight = Number(fd.get("weight"));
-      h.queen = fd.get("queen");
+      h.queenYear = Number(fd.get("queenYear"));
+      h.queenNote = fd.get("queenNote");
       h.status = fd.get("status");
       h.updatedAt = "Bugün";
     }
@@ -524,11 +743,10 @@ function openEditHiveModal(hiveId) {
 function deleteHive(hiveId) {
   const h = state.hives.find((x) => x.id === hiveId);
   if (!h) return;
-  if (!confirm(`"${h.name}" kovanını ve ona ait kontrol/hasat kayıtlarını silmek istediğine emin misin?`)) {
-    return;
-  }
+  if (!confirm(`"${h.name}" kovanını ve ona ait tüm kayıtları silmek istediğine emin misin?`)) return;
   state.hives = state.hives.filter((x) => x.id !== hiveId);
   state.controls = state.controls.filter((c) => c.hiveId !== hiveId);
+  state.feedings = state.feedings.filter((f) => f.hiveId !== hiveId);
   state.harvests = state.harvests.filter((x) => x.hiveId !== hiveId);
   saveState();
   render();
@@ -548,10 +766,17 @@ tabContent.addEventListener("click", (e) => {
   const btn = e.target.closest("[data-action]");
   if (!btn) return;
   const { action, id } = btn.dataset;
-  if (action === "control" || action === "note") openControlModal(id);
+  if (action === "control") openControlModal(id);
+  if (action === "feed") openFeedModal(id);
   if (action === "harvest") openHarvestModal(id);
   if (action === "edit") openEditHiveModal(id);
   if (action === "delete") deleteHive(id);
+  if (action === "edit-control") openEditControlModal(id);
+  if (action === "delete-control") deleteControl(id);
+  if (action === "edit-feed") openEditFeedModal(id);
+  if (action === "delete-feed") deleteFeed(id);
+  if (action === "edit-harvest") openEditHarvestModal(id);
+  if (action === "delete-harvest") deleteHarvest(id);
 });
 
 searchInput.addEventListener("input", (e) => {
@@ -565,12 +790,37 @@ modalBackdrop.addEventListener("click", (e) => {
   if (e.target === modalBackdrop) modalBackdrop.classList.add("hidden");
 });
 
+/* Excel (CSV) Dışa Aktarma */
+document.getElementById("exportCsvBtn").onclick = () => {
+  const rows = [["Bölüm", "Kovan", "Tarih", "Irk / Tür", "Miktar / Ağırlık", "Konum / Durum", "Not"]];
+  state.hives.forEach((h) => {
+    rows.push(["Kovan", h.name, h.updatedAt || "", h.breed, `${h.weight} kg`, `${h.location} (${h.status})`, `Ana Yılı: ${h.queenYear || "-"}`]);
+  });
+  state.controls.forEach((c) => {
+    rows.push(["Kontrol", c.hiveName, c.date, c.queenStatus, "", "", c.note]);
+  });
+  state.feedings.forEach((f) => {
+    rows.push(["Besleme/İlaç", f.hiveName, f.date, f.type, f.amount, "", f.note || ""]);
+  });
+  state.harvests.forEach((x) => {
+    rows.push(["Hasat", x.hiveName, x.date, "Bal Hasadı", `${x.amount} kg`, "", x.note || ""]);
+  });
+  const csvContent =
+    "\uFEFF" +
+    rows.map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\n");
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `isaxari-${currentUser ? currentUser.username : "rapor"}-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+};
+
 /* JSON Yedek Al / Yükle */
 document.getElementById("exportJsonBtn").onclick = () => {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `isaxari-yedek-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `isaxari-${currentUser ? currentUser.username : "yedek"}-${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
 };
 
@@ -582,7 +832,12 @@ document.getElementById("importJsonInput").onchange = (e) => {
     try {
       const parsed = JSON.parse(reader.result);
       if (Array.isArray(parsed.hives)) {
-        state = parsed;
+        state = {
+          hives: parsed.hives,
+          controls: Array.isArray(parsed.controls) ? parsed.controls : [],
+          feedings: Array.isArray(parsed.feedings) ? parsed.feedings : [],
+          harvests: Array.isArray(parsed.harvests) ? parsed.harvests : []
+        };
         saveState();
         render();
         alert("Yedek başarıyla yüklendi.");
@@ -594,4 +849,11 @@ document.getElementById("importJsonInput").onchange = (e) => {
   reader.readAsText(file);
 };
 
-render();
+/* Açılışta Oturum Kontrolü */
+const savedUsername = localStorage.getItem(SESSION_KEY);
+if (savedUsername) {
+  const user = getUsers().find((u) => u.username.toLowerCase() === savedUsername.toLowerCase());
+  if (user) {
+    startSession(user);
+  }
+}

@@ -7,7 +7,59 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="app-shell">
+  <!-- GİRİŞ / KAYIT EKRANI -->
+  <div class="auth-screen" id="authScreen">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-badge">🐝</div>
+        <div>
+          <div class="brand-title">İsaxArı</div>
+          <div class="brand-sub">SAHA MODU</div>
+        </div>
+      </div>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="loginTabBtn" type="button">Giriş Yap</button>
+        <button class="auth-tab" id="registerTabBtn" type="button">Yeni Kullanıcı</button>
+      </div>
+
+      <!-- Giriş Formu -->
+      <form id="loginForm" class="auth-form">
+        <div class="field">
+          <label>Kullanıcı Adı</label>
+          <input id="loginUsername" type="text" placeholder="Örn: isaxari" required autocomplete="username" />
+        </div>
+        <div class="field">
+          <label>Şifre</label>
+          <input id="loginPassword" type="password" placeholder="Şifreniz" required autocomplete="current-password" />
+        </div>
+        <div class="auth-error hidden" id="loginError"></div>
+        <button class="modal-submit" type="submit">Giriş Yap</button>
+        <div class="auth-hint">Varsayılan hesap: <strong>isaxari</strong> / Şifre: <strong>1234</strong></div>
+      </form>
+
+      <!-- Yeni Kullanıcı Oluşturma Formu -->
+      <form id="registerForm" class="auth-form hidden">
+        <div class="field">
+          <label>Ad Soyad (Görünecek İsim)</label>
+          <input id="regDisplayName" type="text" placeholder="Örn: Ahmet Yılmaz" required />
+        </div>
+        <div class="field">
+          <label>Kullanıcı Adı</label>
+          <input id="regUsername" type="text" placeholder="Örn: ahmet" required autocomplete="username" />
+        </div>
+        <div class="field">
+          <label>Şifre</label>
+          <input id="regPassword" type="password" placeholder="En az 4 karakter" minlength="4" required autocomplete="new-password" />
+        </div>
+        <div class="auth-error hidden" id="registerError"></div>
+        <button class="modal-submit" type="submit">Kullanıcı Oluştur ve Giriş Yap</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ANA UYGULAMA -->
+  <div class="app-shell hidden" id="appShell">
     <!-- Sol Menü -->
     <aside class="sidebar">
       <div class="brand">
@@ -16,6 +68,11 @@
           <div class="brand-title">İsaxArı</div>
           <div class="brand-sub">SAHA MODU</div>
         </div>
+      </div>
+
+      <div class="active-user-box">
+        <div class="user-name" id="activeUserDisplayName">Kullanıcı</div>
+        <div class="user-handle" id="activeUserHandle">@kullanici</div>
       </div>
 
       <nav class="nav-list" id="navList">
@@ -28,6 +85,9 @@
         <button class="nav-btn" data-tab="kontroller" type="button">
           <span class="nav-icon">📋</span> Kontroller
         </button>
+        <button class="nav-btn" data-tab="besleme" type="button">
+          <span class="nav-icon">🧪</span> Besleme & İlaç
+        </button>
         <button class="nav-btn" data-tab="sensorler" type="button">
           <span class="nav-icon">📡</span> Sensörler
         </button>
@@ -37,11 +97,14 @@
       </nav>
 
       <div class="sidebar-footer">
+        <button class="ghost-btn" id="themeToggleBtn" type="button">🌙 Koyu Tema</button>
+        <button class="ghost-btn" id="exportCsvBtn" type="button">📊 Excel (CSV) İndir</button>
         <button class="ghost-btn" id="exportJsonBtn" type="button">💾 JSON Yedek Al</button>
         <label class="ghost-btn file-label">
           📂 JSON Yükle
           <input type="file" id="importJsonInput" accept="application/json" hidden />
         </label>
+        <button class="ghost-btn logout-btn" id="logoutBtn" type="button">🚪 Çıkış Yap</button>
         <div class="status-pill">Çevrimdışı Hazır</div>
       </div>
     </aside>
@@ -51,7 +114,7 @@
       <header class="topbar">
         <div class="search-wrap">
           <span class="search-icon">🔍</span>
-          <input id="searchInput" type="search" placeholder="Kovan, ırk, not veya işlem ara..." />
+          <input id="searchInput" type="search" placeholder="Kovan, ırk, yem, ilaç, not veya işlem ara..." />
         </div>
         <div class="topbar-actions">
           <button class="primary-btn" id="openControlModalBtn" type="button">+ Kontrol Kaydet</button>
@@ -100,7 +163,7 @@
     </main>
   </div>
 
-  <!-- Kovan / Kontrol / Hasat Modal -->
+  <!-- Ortak Modal -->
   <div class="modal-backdrop hidden" id="modalBackdrop">
     <div class="modal">
       <div class="modal-header">

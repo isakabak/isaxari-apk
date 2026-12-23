@@ -16,7 +16,6 @@
   --btn-hover: #f0f4ef;
 }
 
-/* Koyu Tema (isaxteknoloji.com uyumlu koyu lacivert & amber) */
 body.dark-theme {
   --bg: #0b1220;
   --surface: #131d33;
@@ -48,27 +47,108 @@ body {
   transition: background 0.2s ease, color 0.2s ease;
 }
 
+.hidden {
+  display: none !important;
+}
+
+/* GİRİŞ EKRANI */
+.auth-screen {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: linear-gradient(135deg, #0b1220 0%, #164428 100%);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  padding: 26px 24px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.auth-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  background: var(--bg);
+  padding: 4px;
+  border-radius: 12px;
+}
+
+.auth-tab {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+  padding: 10px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.auth-tab.active {
+  background: var(--primary);
+  color: #fff;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.auth-error {
+  background: rgba(220, 38, 38, 0.12);
+  border: 1px solid #ef4444;
+  color: #dc2626;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.auth-hint {
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ANA KABUK */
 .app-shell {
   display: grid;
   grid-template-columns: 235px 1fr;
   min-height: 100vh;
 }
 
-/* Sol Menü */
 .sidebar {
   background: var(--sidebar);
   color: #fff;
   display: flex;
   flex-direction: column;
   padding: 18px 14px;
-  gap: 16px;
+  gap: 14px;
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 4px 6px 14px;
+  padding: 4px 6px 12px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.14);
 }
 
@@ -85,7 +165,6 @@ body {
 .brand-title {
   font-size: 20px;
   font-weight: 800;
-  letter-spacing: 0.2px;
 }
 
 .brand-sub {
@@ -97,6 +176,24 @@ body {
   font-weight: 800;
   padding: 2px 7px;
   border-radius: 999px;
+}
+
+.active-user-box {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.user-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.user-handle {
+  font-size: 12px;
+  color: #bfe3ca;
 }
 
 .nav-list {
@@ -115,11 +212,10 @@ body {
   color: #e6f2ea;
   font-size: 15px;
   font-weight: 600;
-  padding: 12px 14px;
+  padding: 11px 14px;
   border-radius: 12px;
   cursor: pointer;
   text-align: left;
-  transition: background 0.15s ease;
 }
 
 .nav-btn:hover {
@@ -140,7 +236,7 @@ body {
   margin-top: auto;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
 
 .ghost-btn {
@@ -148,7 +244,7 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.26);
   background: rgba(255, 255, 255, 0.08);
   color: #fff;
-  padding: 10px 12px;
+  padding: 9px 12px;
   border-radius: 10px;
   font-size: 13px;
   font-weight: 600;
@@ -158,6 +254,15 @@ body {
 
 .ghost-btn:hover {
   background: rgba(255, 255, 255, 0.16);
+}
+
+.logout-btn {
+  border-color: rgba(248, 113, 113, 0.55);
+  background: rgba(220, 38, 38, 0.2);
+}
+
+.logout-btn:hover {
+  background: rgba(220, 38, 38, 0.35);
 }
 
 .file-label {
@@ -305,7 +410,7 @@ body {
   font-size: 32px;
 }
 
-/* Kovan Kartları Izgarası */
+/* Kovan Kartları */
 .hives-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -365,7 +470,6 @@ body {
   color: #422006;
 }
 
-/* Ana Arı Yıllık Renk Rozeti */
 .queen-badge {
   display: inline-flex;
   align-items: center;
@@ -450,7 +554,6 @@ body {
   color: #fff;
 }
 
-/* Düzenle / Sil Mini Butonlar */
 .icon-actions {
   display: flex;
   gap: 6px;
@@ -481,7 +584,6 @@ body {
   background: rgba(239, 68, 68, 0.18);
 }
 
-/* Liste ve Bölüm Kartları */
 .section-card {
   background: var(--surface);
   border: 1.5px solid var(--border);
@@ -530,10 +632,6 @@ body {
   place-items: center;
   padding: 16px;
   z-index: 50;
-}
-
-.hidden {
-  display: none !important;
 }
 
 .modal {
@@ -615,7 +713,6 @@ body {
   margin-top: 6px;
 }
 
-/* Tablet ve Mobil Uyum */
 @media (max-width: 1100px) {
   .stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
