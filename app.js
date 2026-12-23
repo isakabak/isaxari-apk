@@ -147,7 +147,13 @@ function renderPanel() {
               <div class="hive-name">${h.name}</div>
               <div class="hive-sub">${h.breed} • ${h.frames} Çerçeve • ${h.location}</div>
             </div>
-            <span class="badge ${getBadgeClass(h.status)}">${h.status}</span>
+            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+              <span class="badge ${getBadgeClass(h.status)}">${h.status}</span>
+              <div class="icon-actions">
+                <button class="mini-btn" data-action="edit" data-id="${h.id}" type="button" title="Düzenle">✏️ Düzenle</button>
+                <button class="mini-btn danger" data-action="delete" data-id="${h.id}" type="button" title="Sil">🗑️ Sil</button>
+              </div>
+            </div>
           </div>
 
           <div class="hive-weight-row">
@@ -191,7 +197,11 @@ function renderHivesTab() {
               <strong>${h.name}</strong> — ${h.breed}, ${h.frames} Çerçeve (${h.location})<br />
               <small>${h.queen} • ${Number(h.weight).toFixed(1)} kg</small>
             </div>
-            <span class="badge ${getBadgeClass(h.status)}">${h.status}</span>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span class="badge ${getBadgeClass(h.status)}">${h.status}</span>
+              <button class="mini-btn" data-action="edit" data-id="${h.id}" type="button">✏️ Düzenle</button>
+              <button class="mini-btn danger" data-action="delete" data-id="${h.id}" type="button">🗑️ Sil</button>
+            </div>
           </div>
         `
           )
@@ -457,6 +467,73 @@ function openAddHiveModal() {
   );
 }
 
+function openEditHiveModal(hiveId) {
+  const h = state.hives.find((x) => x.id === hiveId);
+  if (!h) return;
+
+  showModal(
+    `${h.name} — Düzenle`,
+    `
+      <div class="field">
+        <label>Kovan Adı</label>
+        <input name="name" value="${h.name}" required />
+      </div>
+      <div class="field">
+        <label>Irk</label>
+        <input name="breed" value="${h.breed}" required />
+      </div>
+      <div class="field">
+        <label>Çerçeve Sayısı</label>
+        <input name="frames" type="number" value="${h.frames}" required />
+      </div>
+      <div class="field">
+        <label>Arılık / Konum</label>
+        <input name="location" value="${h.location}" required />
+      </div>
+      <div class="field">
+        <label>Ağırlık (kg)</label>
+        <input name="weight" type="number" step="0.1" value="${h.weight}" required />
+      </div>
+      <div class="field">
+        <label>Ana Arı Bilgisi</label>
+        <input name="queen" value="${h.queen}" />
+      </div>
+      <div class="field">
+        <label>Durum</label>
+        <select name="status">
+          <option value="Sağlıklı" ${h.status === "Sağlıklı" ? "selected" : ""}>Sağlıklı</option>
+          <option value="Hasada Hazır" ${h.status === "Hasada Hazır" ? "selected" : ""}>Hasada Hazır</option>
+          <option value="Takip" ${h.status === "Takip" ? "selected" : ""}>Takip</option>
+        </select>
+      </div>
+      <button class="modal-submit" type="submit">Değişiklikleri Kaydet</button>
+    `,
+    (fd) => {
+      h.name = fd.get("name");
+      h.breed = fd.get("breed");
+      h.frames = Number(fd.get("frames"));
+      h.location = fd.get("location");
+      h.weight = Number(fd.get("weight"));
+      h.queen = fd.get("queen");
+      h.status = fd.get("status");
+      h.updatedAt = "Bugün";
+    }
+  );
+}
+
+function deleteHive(hiveId) {
+  const h = state.hives.find((x) => x.id === hiveId);
+  if (!h) return;
+  if (!confirm(`"${h.name}" kovanını ve ona ait kontrol/hasat kayıtlarını silmek istediğine emin misin?`)) {
+    return;
+  }
+  state.hives = state.hives.filter((x) => x.id !== hiveId);
+  state.controls = state.controls.filter((c) => c.hiveId !== hiveId);
+  state.harvests = state.harvests.filter((x) => x.hiveId !== hiveId);
+  saveState();
+  render();
+}
+
 /* Olay Dinleyicileri */
 navList.addEventListener("click", (e) => {
   const btn = e.target.closest(".nav-btn");
@@ -473,6 +550,8 @@ tabContent.addEventListener("click", (e) => {
   const { action, id } = btn.dataset;
   if (action === "control" || action === "note") openControlModal(id);
   if (action === "harvest") openHarvestModal(id);
+  if (action === "edit") openEditHiveModal(id);
+  if (action === "delete") deleteHive(id);
 });
 
 searchInput.addEventListener("input", (e) => {
