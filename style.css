@@ -7,15 +7,31 @@
   --primary: #1a5c34;
   --primary-hover: #144928;
   --amber: #f5b700;
-  --amber-soft: #fff3c4;
-  --amber-text: #854d0e;
-  --green-soft: #dcfce7;
-  --green-text: #166534;
   --text: #1b241e;
   --muted: #5c6b61;
   --border: #dfe5df;
   --shadow: 0 4px 14px rgba(22, 68, 40, 0.06);
   --radius: 16px;
+  --btn-bg: #ffffff;
+  --btn-hover: #f0f4ef;
+}
+
+/* Koyu Tema (isaxteknoloji.com uyumlu koyu lacivert & amber) */
+body.dark-theme {
+  --bg: #0b1220;
+  --surface: #131d33;
+  --sidebar: #090f1d;
+  --sidebar-hover: #16223b;
+  --sidebar-active: #1f3154;
+  --primary: #d97706;
+  --primary-hover: #b45309;
+  --amber: #f59e0b;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --border: #24324f;
+  --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  --btn-bg: #182542;
+  --btn-hover: #213257;
 }
 
 * {
@@ -29,11 +45,12 @@ body {
   background: var(--bg);
   color: var(--text);
   min-height: 100vh;
+  transition: background 0.2s ease, color 0.2s ease;
 }
 
 .app-shell {
   display: grid;
-  grid-template-columns: 230px 1fr;
+  grid-template-columns: 235px 1fr;
   min-height: 100vh;
 }
 
@@ -44,7 +61,7 @@ body {
   display: flex;
   flex-direction: column;
   padding: 18px 14px;
-  gap: 18px;
+  gap: 16px;
 }
 
 .brand {
@@ -85,7 +102,7 @@ body {
 .nav-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .nav-btn {
@@ -96,9 +113,9 @@ body {
   border: none;
   background: transparent;
   color: #e6f2ea;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
-  padding: 13px 14px;
+  padding: 12px 14px;
   border-radius: 12px;
   cursor: pointer;
   text-align: left;
@@ -116,7 +133,7 @@ body {
 }
 
 .nav-icon {
-  font-size: 19px;
+  font-size: 18px;
 }
 
 .sidebar-footer {
@@ -131,9 +148,9 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.26);
   background: rgba(255, 255, 255, 0.08);
   color: #fff;
-  padding: 11px 12px;
+  padding: 10px 12px;
   border-radius: 10px;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   text-align: center;
@@ -151,7 +168,7 @@ body {
   text-align: center;
   font-size: 12px;
   color: #bfe3ca;
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
 /* Ana Alan */
@@ -160,6 +177,13 @@ body {
   display: flex;
   flex-direction: column;
   gap: 18px;
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+.hive-card,
+.stat-card {
+  min-width: 0;
 }
 
 .topbar {
@@ -214,13 +238,13 @@ body {
 }
 
 .primary-btn {
-  height: 48px;
-  padding: 0 22px;
+  height: 46px;
+  padding: 0 20px;
   border: none;
   border-radius: 12px;
   background: var(--primary);
   color: #fff;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   cursor: pointer;
   box-shadow: var(--shadow);
@@ -320,14 +344,14 @@ body {
 .badge {
   font-size: 12px;
   font-weight: 800;
-  padding: 6px 12px;
+  padding: 5px 11px;
   border-radius: 999px;
   white-space: nowrap;
   text-transform: uppercase;
 }
 
 .badge-healthy {
-  background: var(--primary);
+  background: #1a5c34;
   color: #fff;
 }
 
@@ -341,6 +365,26 @@ body {
   color: #422006;
 }
 
+/* Ana Arı Yıllık Renk Rozeti */
+.queen-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+}
+
+.q-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+}
+
 .hive-weight-row {
   display: flex;
   align-items: baseline;
@@ -348,12 +392,12 @@ body {
 }
 
 .hive-weight {
-  font-size: 32px;
+  font-size: 30px;
   font-weight: 900;
 }
 
 .hive-weight-icon {
-  font-size: 26px;
+  font-size: 24px;
 }
 
 .hive-date {
@@ -364,35 +408,40 @@ body {
 .hive-meta {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
   font-size: 14px;
-  color: #2f3c33;
+  color: var(--text);
+}
+
+.feed-note-line {
+  font-size: 13px;
+  color: var(--muted);
 }
 
 .card-actions {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
   margin-top: 4px;
 }
 
 .action-btn {
-  height: 46px;
+  height: 44px;
   border-radius: 12px;
   border: 1.5px solid var(--border);
-  background: #fff;
+  background: var(--btn-bg);
   color: var(--text);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 4px;
 }
 
 .action-btn:hover {
-  background: #f0f4ef;
+  background: var(--btn-hover);
 }
 
 .action-btn.highlight {
@@ -409,27 +458,27 @@ body {
 
 .mini-btn {
   border: 1.5px solid var(--border);
-  background: #fff;
+  background: var(--btn-bg);
   color: var(--text);
   border-radius: 10px;
-  padding: 6px 10px;
-  font-size: 13px;
+  padding: 5px 9px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
 }
 
 .mini-btn:hover {
-  background: #f0f4ef;
+  background: var(--btn-hover);
 }
 
 .mini-btn.danger {
-  border-color: #fecaca;
-  color: #b91c1c;
-  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #dc2626;
+  background: rgba(239, 68, 68, 0.08);
 }
 
 .mini-btn.danger:hover {
-  background: #fee2e2;
+  background: rgba(239, 68, 68, 0.18);
 }
 
 /* Liste ve Bölüm Kartları */
@@ -447,6 +496,7 @@ body {
   align-items: center;
   margin-bottom: 14px;
   gap: 10px;
+  flex-wrap: wrap;
 }
 
 .section-title {
@@ -468,13 +518,14 @@ body {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
+  flex-wrap: wrap;
 }
 
 /* Modal */
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 32, 21, 0.55);
+  background: rgba(0, 0, 0, 0.58);
   display: grid;
   place-items: center;
   padding: 16px;
@@ -487,11 +538,15 @@ body {
 
 .modal {
   width: 100%;
-  max-width: 480px;
+  max-width: 490px;
+  max-height: 92vh;
+  overflow-y: auto;
   background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
   border-radius: 18px;
   padding: 20px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
 }
 
 .modal-header {
@@ -506,7 +561,8 @@ body {
   height: 36px;
   border: none;
   border-radius: 10px;
-  background: #edf1ed;
+  background: var(--btn-hover);
+  color: var(--text);
   font-size: 16px;
   cursor: pointer;
 }
@@ -534,6 +590,8 @@ body {
 .field textarea {
   border: 1.5px solid var(--border);
   border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
   padding: 10px 12px;
   font-size: 15px;
   outline: none;
@@ -558,7 +616,7 @@ body {
 }
 
 /* Tablet ve Mobil Uyum */
-@media (max-width: 1024px) {
+@media (max-width: 1100px) {
   .stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -587,6 +645,6 @@ body {
     align-items: stretch;
   }
   .card-actions {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, 1fr);
   }
 }
