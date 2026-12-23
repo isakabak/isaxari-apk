@@ -3,131 +3,114 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>İsaxArı — Kovan Takip Paneli</title>
+  <title>İsaxArı • Saha Modu</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div class="app-shell">
+    <!-- Sol Menü -->
     <aside class="sidebar">
       <div class="brand">
         <div class="brand-badge">🐝</div>
         <div>
           <div class="brand-title">İsaxArı</div>
-          <div class="brand-sub">Tablet Saha Paneli</div>
+          <div class="brand-sub">SAHA MODU</div>
         </div>
       </div>
+
       <nav class="nav-list" id="navList">
-        <button class="nav-btn active" data-tab="panel">Panel</button>
-        <button class="nav-btn" data-tab="kovanlar">Kovanlar ve Arılıklar</button>
-        <button class="nav-btn" data-tab="kontroller">Kontroller</button>
-        <button class="nav-btn" data-tab="sensorler">Sensörler ve Veriler</button>
-        <button class="nav-btn" data-tab="hasat">Bal Hasadı</button>
+        <button class="nav-btn active" data-tab="panel" type="button">
+          <span class="nav-icon">🧭</span> Panel
+        </button>
+        <button class="nav-btn" data-tab="kovanlar" type="button">
+          <span class="nav-icon">🪵</span> Kovanlar
+        </button>
+        <button class="nav-btn" data-tab="kontroller" type="button">
+          <span class="nav-icon">📋</span> Kontroller
+        </button>
+        <button class="nav-btn" data-tab="sensorler" type="button">
+          <span class="nav-icon">📡</span> Sensörler
+        </button>
+        <button class="nav-btn" data-tab="hasat" type="button">
+          <span class="nav-icon">🍯</span> Bal Hasadı
+        </button>
       </nav>
 
       <div class="sidebar-footer">
-        <button class="ghost-btn" id="exportJsonBtn" type="button">JSON Yedek Al</button>
+        <button class="ghost-btn" id="exportJsonBtn" type="button">💾 JSON Yedek Al</button>
         <label class="ghost-btn file-label">
-          JSON Yükle
+          📂 JSON Yükle
           <input type="file" id="importJsonInput" accept="application/json" hidden />
         </label>
+        <div class="status-pill">Çevrimdışı Hazır</div>
       </div>
     </aside>
 
+    <!-- Ana İçerik -->
     <main class="main-area">
       <header class="topbar">
-        <div>
-          <h1 id="pageTitle">Arılık Paneli</h1>
-          <p id="pageSubtitle">Gülnar / Saray Mahallesi • Çevrimdışı Kayıt</p>
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input id="searchInput" type="search" placeholder="Kovan, ırk, not veya işlem ara..." />
         </div>
         <div class="topbar-actions">
-          <input id="searchInput" type="search" placeholder="Kovan no veya not ara..." />
-          <button class="primary-btn" id="quickInspectBtn" type="button">+ Kontrol Kaydet</button>
+          <button class="primary-btn" id="openControlModalBtn" type="button">+ Kontrol Kaydet</button>
+          <div class="topbar-meta" id="topbarMeta">Gülnar / Saray Mahallesi • Çevrimdışı</div>
         </div>
       </header>
 
-      <section class="tab-view active" id="tab-panel">
-        <div class="kpi-grid" id="kpiGrid"></div>
-        <div class="two-col">
-          <div class="card">
-            <h2>Hızlı Kovan Özeti</h2>
-            <div id="panelHiveList" class="stack"></div>
+      <!-- Özet Kartları -->
+      <section class="stats-grid" id="statsGrid">
+        <div class="stat-card">
+          <div>
+            <div class="stat-label">Aktif Kovan</div>
+            <div class="stat-value" id="statActiveHives">0</div>
+            <div class="stat-note">Tüm kovanlar aktif</div>
           </div>
-          <div class="card">
-            <h2>Son Kontrol Notları</h2>
-            <div id="panelLogList" class="stack"></div>
+          <div class="stat-icon">🐝</div>
+        </div>
+        <div class="stat-card">
+          <div>
+            <div class="stat-label">Ort. Ağırlık</div>
+            <div class="stat-value" id="statAvgWeight">0.0 kg</div>
+            <div class="stat-note">Güncel ortalama</div>
           </div>
+          <div class="stat-icon">⚖️</div>
+        </div>
+        <div class="stat-card">
+          <div>
+            <div class="stat-label">Hasada Hazır</div>
+            <div class="stat-value" id="statReadyHarvest">0</div>
+            <div class="stat-badge-amber">Hasada Hazır</div>
+          </div>
+          <div class="stat-icon">🍯</div>
+        </div>
+        <div class="stat-card">
+          <div>
+            <div class="stat-label">Toplam Hasat</div>
+            <div class="stat-value" id="statTotalHarvest">0.0 kg</div>
+            <div class="stat-note">Bu sezon</div>
+          </div>
+          <div class="stat-icon">🫙</div>
         </div>
       </section>
 
-      <section class="tab-view" id="tab-kovanlar">
-        <div class="card form-card">
-          <h2>Yeni Kovan Ekle</h2>
-          <form id="hiveForm" class="form-grid">
-            <input name="code" placeholder="Kovan No (örn. Kovan #05)" required />
-            <input name="apiary" placeholder="Arılık (örn. Saray Mah.)" value="Saray Mahallesi" required />
-            <input name="frames" type="number" min="1" max="30" placeholder="Çerçeve" value="10" required />
-            <input name="weight" type="number" step="0.1" placeholder="Ağırlık (kg)" value="32.5" required />
-            <select name="status">
-              <option value="Sağlıklı">Sağlıklı</option>
-              <option value="Hasada Hazır">Hasada Hazır</option>
-              <option value="Takip">Takip</option>
-            </select>
-            <button class="primary-btn" type="submit">Ekle</button>
-          </form>
-        </div>
-        <div class="hive-grid" id="hiveGrid"></div>
-      </section>
-
-      <section class="tab-view" id="tab-kontroller">
-        <div class="two-col">
-          <div class="card">
-            <h2>Kontrol Formu</h2>
-            <form id="inspectForm" class="stack">
-              <select id="inspectHiveSelect" name="hiveCode" required></select>
-              <label class="check-row">
-                <input type="checkbox" name="queenSeen" checked />
-                Ana Arı Görüldü
-              </label>
-              <input name="brood" placeholder="Yavru Durumu (örn. Düzenli kapalı)" value="İyi" />
-              <input name="treatment" placeholder="Varroa / Besleme (örn. Kat eklendi)" />
-              <textarea name="note" rows="3" placeholder="Saha notu..."></textarea>
-              <button class="primary-btn" type="submit">Kontrolü Kaydet</button>
-            </form>
-          </div>
-          <div class="card">
-            <h2>Kayıtlı Kontroller</h2>
-            <div id="inspectionList" class="stack"></div>
-          </div>
-        </div>
-      </section>
-
-      <section class="tab-view" id="tab-sensorler">
-        <div class="card">
-          <h2>Sensör ve Telemetri (Örnek / Manuel Giriş)</h2>
-          <p class="muted">İleride Bluetooth/LoRa veya API bağlayana kadar kantar, sıcaklık ve nem verilerini buradan güncelleyebilirsiniz.</p>
-          <div class="sensor-grid" id="sensorGrid"></div>
-        </div>
-      </section>
-      <section class="tab-view" id="tab-hasat">
-        <div class="two-col">
-          <div class="card">
-            <h2>Hasat Kaydı Ekle</h2>
-            <form id="harvestForm" class="stack">
-              <input name="date" type="date" required />
-              <input name="group" placeholder="Kovan Grubu (örn. #01-#04)" required />
-              <input name="honeyType" placeholder="Bal Türü (Çiçek / Çam)" value="Çiçek Balı" required />
-              <input name="kg" type="number" step="0.1" placeholder="Net Ağırık (kg)" required />
-              <button class="primary-btn" type="submit">Hasadı Kaydet</button>
-            </form>
-          </div>
-          <div class="card">
-            <h2>Hasat Günlüğü</h2>
-            <div id="harvestList" class="stack"></div>
-          </div>
-        </div>
-      </section>
+      <!-- Sekme İçerikleri -->
+      <section id="tabContent"></section>
     </main>
   </div>
+
+  <!-- Kovan / Kontrol / Hasat Modal -->
+  <div class="modal-backdrop hidden" id="modalBackdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">İşlem</h2>
+        <button class="close-btn" id="closeModalBtn" type="button">✕</button>
+      </div>
+      <form id="modalForm" class="modal-form"></form>
+    </div>
+  </div>
+
   <script src="app.js"></script>
 </body>
 </html>
