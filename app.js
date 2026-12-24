@@ -1,3 +1,6 @@
+const APP_VERSION = "2.5.0";
+const UPDATE_CHECK_URL = "https://isaxteknoloji.com/version.json";
+
 const USERS_KEY = "isaxari_users_v1";
 const SESSION_KEY = "isaxari_session_v1";
 const THEME_KEY = "isaxari_theme";
@@ -41,7 +44,8 @@ const DEFAULT_DATA = {
   ],
   controls: [],
   feedings: [],
-  harvests: []
+  harvests: [],
+  reminders: []
 };
 
 /* Tema */
@@ -49,13 +53,17 @@ const themeToggleBtn = document.getElementById("themeToggleBtn");
 function applyTheme(theme) {
   const isDark = theme === "dark";
   document.body.classList.toggle("dark-theme", isDark);
-  themeToggleBtn.textContent = isDark ? "☀️ Açık Tema" : "🌙 Koyu Tema";
+  if (themeToggleBtn) {
+    themeToggleBtn.textContent = isDark ? "☀️ Açık Tema" : "🌙 Koyu Tema";
+  }
   localStorage.setItem(THEME_KEY, theme);
 }
 applyTheme(localStorage.getItem(THEME_KEY) || "light");
-themeToggleBtn.onclick = () => {
-  applyTheme(document.body.classList.contains("dark-theme") ? "light" : "dark");
-};
+if (themeToggleBtn) {
+  themeToggleBtn.onclick = () => {
+    applyTheme(document.body.classList.contains("dark-theme") ? "light" : "dark");
+  };
+}
 
 /* Kullanıcı Yönetimi */
 function getUsers() {
@@ -77,7 +85,7 @@ function getUserStorageKey(username) {
 }
 
 let currentUser = null;
-let state = { hives: [], controls: [], feedings: [], harvests: [] };
+let state = { hives: [], controls: [], feedings: [], harvests: [], reminders: [] };
 let activeTab = "panel";
 let searchQuery = "";
 
@@ -108,7 +116,8 @@ function loadUserData(username) {
       hives: Array.isArray(parsed.hives) ? parsed.hives : [],
       controls: Array.isArray(parsed.controls) ? parsed.controls : [],
       feedings: Array.isArray(parsed.feedings) ? parsed.feedings : [],
-      harvests: Array.isArray(parsed.harvests) ? parsed.harvests : []
+      harvests: Array.isArray(parsed.harvests) ? parsed.harvests : [],
+      reminders: Array.isArray(parsed.reminders) ? parsed.reminders : []
     };
   } catch {
     return structuredClone(DEFAULT_DATA);
@@ -117,7 +126,28 @@ function loadUserData(username) {
 
 function saveState() {
   if (!currentUser) return;
-  localStorage.setItem(getUserStorageKey(currentUser.username), JSON.stringify(state));
+  try {
+    localStorage.setItem(getUserStorageKey(currentUser.username), JSON.stringify(state));
+  } catch (err) {
+    alert("Cihaz depolama alanı doldu! Eski fotoğrafları silip JSON yedeği almanız önerilir.");
+  }
+}
+
+/* Sürüm / Güncelleme Kontrolü */
+async function checkForAppUpdate() {
+  if (!navigator.onLine) return;
+  try {
+    const res = await fetch(UPDATE_CHECK_URL, { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data.version && data.version !== APP_VERSION && data.downloadUrl) {
+      if (confirm(`İsaxArı'nın yeni sürümü (${data.version}) yayınlandı!\n\nYenilikler: ${data.notes || "Performans ve yeni özellikler."}\n\nİndirmek ister misin?`)) {
+        window.open(data.downloadUrl, "_blank");
+      }
+    }
+  } catch {
+    // İnternet yoksa veya dosya henüz yüklenmediyse sessizce geç
+  }
 }
 
 function startSession(user) {
@@ -125,10 +155,11 @@ function startSession(user) {
   localStorage.setItem(SESSION_KEY, user.username);
   state = loadUserData(user.username);
   document.getElementById("activeUserDisplayName").textContent = user.displayName;
-  document.getElementById("activeUserHandle").textContent = `@${user.username}`;
+  document.getElementById("activeUserHandle").textContent = `@${user.username} • v${APP_VERSION}`;
   authScreen.classList.add("hidden");
   appShell.classList.remove("hidden");
   render();
+  checkForAppUpdate();
 }
 
 function logout() {
@@ -195,6 +226,55 @@ registerForm.onsubmit = (e) => {
 
 document.getElementById("logoutBtn").onclick = logout;
 
+/* Yardımcılar: Fotoğraf Sıkıştırma & Sesli Not */
+function compressImage(file, maxWidth = 600, quality = 0.6) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const scale = Math.min(1, maxWidth / img.width);
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function attachVoiceInput(btnId, textareaId) {
+  const btn = document.getElementById(btnId);
+  const ta = document.getElementById(textareaId);
+  if (!btn || !ta) return;
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    btn.style.display = "none";
+    return;
+  }
+  btn.onclick = () => {
+    const rec = new SpeechRec();
+    rec.lang = "tr-TR";
+    rec.interimResults = false;
+    btn.textContent = "🎙️ Dinleniyor...";
+    rec.onresult = (e) => {
+      const text = e.results[0][0].transcript;
+      ta.value = (ta.value ? ta.value + " " : "") + text;
+    };
+    rec.onend = () => {
+      btn.textContent = "🎤 Sesli Not";
+    };
+    rec.onerror = () => {
+      btn.textContent = "🎤 Sesli Not";
+    };
+    rec.start();
+  };
+}
+
 /* Ana Arı Yıllık Renk Kodu */
 function getQueenColorInfo(year) {
   const y = Number(year);
@@ -244,7 +324,26 @@ function filteredHives() {
 /* Render Fonksiyonları */
 function renderPanel() {
   const hives = filteredHives();
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const dueReminders = (state.reminders || []).filter((r) => !r.done && r.date <= todayStr);
+
+  const reminderBanner = dueReminders.length
+    ? `<div class="section-card" style="margin-bottom:14px; border-left:4px solid #eab308;">
+        <strong>⏰ Yaklaşan / Bugünkü Hatırlatıcılar (${dueReminders.length}):</strong>
+        ${dueReminders
+          .map(
+            (r) =>
+              `<div style="margin-top:6px; display:flex; justify-content:space-between; align-items:center;">
+                <span><strong>${r.hiveName}</strong> — ${r.title} (${r.date})</span>
+                <button class="mini-btn" data-action="done-reminder" data-id="${r.id}" type="button">✅ Tamam</button>
+              </div>`
+          )
+          .join("")}
+      </div>`
+    : "";
+
   tabContent.innerHTML = `
+    ${reminderBanner}
     <div class="hives-grid">
       ${hives
         .map((h) => {
@@ -260,6 +359,7 @@ function renderPanel() {
               <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
                 <span class="badge ${getBadgeClass(h.status)}">${h.status}</span>
                 <div class="icon-actions">
+                  <button class="mini-btn" data-action="qr" data-id="${h.id}" type="button">📱 QR</button>
                   <button class="mini-btn" data-action="edit" data-id="${h.id}" type="button">✏️ Düzenle</button>
                   <button class="mini-btn danger" data-action="delete" data-id="${h.id}" type="button">🗑️ Sil</button>
                 </div>
@@ -286,8 +386,8 @@ function renderPanel() {
             <div class="card-actions">
               <button class="action-btn" data-action="control" data-id="${h.id}" type="button">+ Kontrol</button>
               <button class="action-btn" data-action="feed" data-id="${h.id}" type="button">🧪 Besle/İlaç</button>
+              <button class="action-btn" data-action="reminder" data-id="${h.id}" type="button">⏰ Hatırlat</button>
               <button class="action-btn ${h.status === "Hasada Hazır" ? "highlight" : ""}" data-action="harvest" data-id="${h.id}" type="button">🍯 Hasat</button>
-              <button class="action-btn" data-action="edit" data-id="${h.id}" type="button">📝 Düzenle</button>
             </div>
           </article>
         `;
@@ -317,6 +417,7 @@ function renderHivesTab() {
               </div>
               <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                 <span class="badge ${getBadgeClass(h.status)}">${h.status}</span>
+                <button class="mini-btn" data-action="qr" data-id="${h.id}" type="button">📱 QR</button>
                 <button class="mini-btn" data-action="edit" data-id="${h.id}" type="button">✏️ Düzenle</button>
                 <button class="mini-btn danger" data-action="delete" data-id="${h.id}" type="button">🗑️ Sil</button>
               </div>
@@ -351,6 +452,7 @@ function renderControlsTab() {
               <div>
                 <strong>${c.hiveName}</strong> (${c.date})<br />
                 <span>${c.note}</span>
+                ${c.photo ? `<div style="margin-top:8px;"><img src="${c.photo}" alt="Kontrol fotoğrafı" style="max-width:160px; border-radius:8px; border:1px solid #cbd5e1;" /></div>` : ""}
               </div>
               <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                 <span class="badge badge-healthy">${c.queenStatus}</span>
@@ -486,9 +588,9 @@ function showModal(title, html, onSubmit) {
   modalTitle.textContent = title;
   modalForm.innerHTML = html;
   modalBackdrop.classList.remove("hidden");
-  modalForm.onsubmit = (e) => {
+  modalForm.onsubmit = async (e) => {
     e.preventDefault();
-    onSubmit(new FormData(modalForm));
+    if (onSubmit) await onSubmit(new FormData(modalForm));
     saveState();
     modalBackdrop.classList.add("hidden");
     render();
@@ -513,6 +615,56 @@ function queenYearOptions(selectedYear = 2026) {
     .join("");
 }
 
+/* QR Kod Modal */
+function openQrModal(hiveId) {
+  const h = state.hives.find((x) => x.id === hiveId);
+  if (!h) return;
+  const payload = JSON.stringify({ app: "isaxari", id: h.id, name: h.name, loc: h.location });
+  showModal(
+    `${h.name} — QR Etiketi`,
+    `
+      <div style="text-align:center; padding:12px;">
+        <div id="qrBox" style="display:inline-block; padding:12px; background:#fff; border-radius:8px;"></div>
+        <p style="margin-top:10px; font-weight:bold;">${h.name} (${h.location})</p>
+        <small>${h.breed} • ${h.frames} Çerçeve • Ana Yılı: ${h.queenYear || "-"}</small>
+      </div>
+      <button class="modal-submit" type="button" onclick="window.print()">🖨️ Etiketi Yazdır</button>
+    `,
+    () => {}
+  );
+  const qrBox = document.getElementById("qrBox");
+  if (typeof QRCode !== "undefined" && qrBox) {
+    new QRCode(qrBox, { text: payload, width: 180, height: 180 });
+  } else if (qrBox) {
+    qrBox.textContent = "QR kütüphanesi yüklenemedi (internet bağlantısını kontrol edin).";
+  }
+}
+
+/* Hatırlatıcı Modal */
+function openReminderModal(hiveId = "") {
+  showModal(
+    "Hatırlatıcı Ekle",
+    `
+      <div class="field"><label>Kovan</label><select name="hiveId" required>${hiveOptions(hiveId)}</select></div>
+      <div class="field"><label>Tarih</label><input name="date" type="date" value="${new Date().toISOString().slice(0, 10)}" required /></div>
+      <div class="field"><label>Hatırlatma</label><input name="title" type="text" required placeholder="Örn: Şurup ver / Ana kontrolü" /></div>
+      <button class="modal-submit" type="submit">Hatırlatıcı Kaydet</button>
+    `,
+    (fd) => {
+      const h = state.hives.find((x) => x.id === fd.get("hiveId"));
+      if (!h) return;
+      state.reminders.unshift({
+        id: "r" + Date.now(),
+        hiveId: h.id,
+        hiveName: h.name,
+        date: fd.get("date"),
+        title: fd.get("title"),
+        done: false
+      });
+    }
+  );
+}
+
 function openControlModal(hiveId = "") {
   showModal(
     "Kontrol Kaydet",
@@ -521,25 +673,41 @@ function openControlModal(hiveId = "") {
       <div class="field"><label>Tarih</label><input name="date" type="date" value="${new Date().toISOString().slice(0, 10)}" required /></div>
       <div class="field"><label>Ana Arı Durumu</label><select name="queenStatus"><option value="Ana Var">Ana Var</option><option value="Kontrol Edilecek">Kontrol Edilecek</option><option value="Ana Yok">Ana Yok</option></select></div>
       <div class="field"><label>Yeni Ağırlık (kg)</label><input name="weight" type="number" step="0.1" placeholder="Örn: 39.5" /></div>
-      <div class="field"><label>Not</label><textarea name="note" rows="3" required placeholder="Kovan durumu, polen, yavru durumu..."></textarea></div>
+      <div class="field">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <label>Not</label>
+          <button type="button" id="voiceNoteBtn" class="mini-btn">🎤 Sesli Not</button>
+        </div>
+        <textarea id="controlNoteTa" name="note" rows="3" required placeholder="Kovan durumu, polen, yavru durumu..."></textarea>
+      </div>
+      <div class="field"><label>Fotoğraf (Opsiyonel)</label><input name="photo" type="file" accept="image/*" capture="environment" /></div>
       <button class="modal-submit" type="submit">Kaydet</button>
     `,
-    (fd) => {
+    async (fd) => {
       const h = state.hives.find((x) => x.id === fd.get("hiveId"));
       if (!h) return;
       const w = fd.get("weight");
       if (w) h.weight = Number(w);
       h.updatedAt = "Bugün";
+
+      let photoData = null;
+      const file = fd.get("photo");
+      if (file && file.size > 0) {
+        photoData = await compressImage(file);
+      }
+
       state.controls.unshift({
         id: "c" + Date.now(),
         hiveId: h.id,
         hiveName: h.name,
         date: fd.get("date"),
         queenStatus: fd.get("queenStatus"),
-        note: fd.get("note")
+        note: fd.get("note"),
+        photo: photoData
       });
     }
   );
+  attachVoiceInput("voiceNoteBtn", "controlNoteTa");
 }
 
 function openEditControlModal(id) {
@@ -748,6 +916,7 @@ function deleteHive(hiveId) {
   state.controls = state.controls.filter((c) => c.hiveId !== hiveId);
   state.feedings = state.feedings.filter((f) => f.hiveId !== hiveId);
   state.harvests = state.harvests.filter((x) => x.hiveId !== hiveId);
+  state.reminders = (state.reminders || []).filter((r) => r.hiveId !== hiveId);
   saveState();
   render();
 }
@@ -766,6 +935,12 @@ tabContent.addEventListener("click", (e) => {
   const btn = e.target.closest("[data-action]");
   if (!btn) return;
   const { action, id } = btn.dataset;
+  if (action === "qr") openQrModal(id);
+  if (action === "reminder") openReminderModal(id);
+  if (action === "done-reminder") {
+    const r = (state.reminders || []).find((x) => x.id === id);
+    if (r) { r.done = true; saveState(); render(); }
+  }
   if (action === "control") openControlModal(id);
   if (action === "feed") openFeedModal(id);
   if (action === "harvest") openHarvestModal(id);
@@ -836,7 +1011,8 @@ document.getElementById("importJsonInput").onchange = (e) => {
           hives: parsed.hives,
           controls: Array.isArray(parsed.controls) ? parsed.controls : [],
           feedings: Array.isArray(parsed.feedings) ? parsed.feedings : [],
-          harvests: Array.isArray(parsed.harvests) ? parsed.harvests : []
+          harvests: Array.isArray(parsed.harvests) ? parsed.harvests : [],
+          reminders: Array.isArray(parsed.reminders) ? parsed.reminders : []
         };
         saveState();
         render();

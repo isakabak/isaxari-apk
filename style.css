@@ -557,6 +557,8 @@ body {
 .icon-actions {
   display: flex;
   gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .mini-btn {
@@ -743,5 +745,28 @@ body {
   }
   .card-actions {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* QR Etiketi Yazdırma Modu */
+@media print {
+  .sidebar,
+  .topbar,
+  .stats-grid,
+  #tabContent,
+  .close-btn,
+  .modal-submit {
+    display: none !important;
+  }
+  .modal-backdrop {
+    position: static;
+    background: #fff;
+    padding: 0;
+  }
+  .modal {
+    box-shadow: none;
+    border: 1px solid #000;
+    color: #000;
+    background: #fff;
   }
 }

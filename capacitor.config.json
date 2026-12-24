@@ -1,5 +1,11 @@
 {
   "appId": "com.isaxteknoloji.isaxari",
   "appName": "IsaxAri",
-  "webDir": "www"
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": true
+  }
 }
