@@ -388,6 +388,7 @@ function renderPanel() {
               <button class="action-btn" data-action="feed" data-id="${h.id}" type="button">🧪 Besle/İlaç</button>
               <button class="action-btn" data-action="reminder" data-id="${h.id}" type="button">⏰ Hatırlat</button>
               <button class="action-btn ${h.status === "Hasada Hazır" ? "highlight" : ""}" data-action="harvest" data-id="${h.id}" type="button">🍯 Hasat</button>
+              <button class="action-btn" data-action="ai" data-id="${h.id}" type="button">🤖 AI</button>
             </div>
           </article>
         `;
@@ -417,6 +418,7 @@ function renderHivesTab() {
               </div>
               <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                 <span class="badge ${getBadgeClass(h.status)}">${h.status}</span>
+                <button class="mini-btn" data-action="ai" data-id="${h.id}" type="button">🤖 AI</button>
                 <button class="mini-btn" data-action="qr" data-id="${h.id}" type="button">📱 QR</button>
                 <button class="mini-btn" data-action="edit" data-id="${h.id}" type="button">✏️ Düzenle</button>
                 <button class="mini-btn danger" data-action="delete" data-id="${h.id}" type="button">🗑️ Sil</button>
@@ -935,6 +937,7 @@ tabContent.addEventListener("click", (e) => {
   const btn = e.target.closest("[data-action]");
   if (!btn) return;
   const { action, id } = btn.dataset;
+  if (action === "ai") openAiModal(id);
   if (action === "qr") openQrModal(id);
   if (action === "reminder") openReminderModal(id);
   if (action === "done-reminder") {
@@ -1032,4 +1035,110 @@ if (savedUsername) {
   if (user) {
     startSession(user);
   }
+}
+
+/* EVREN Yapay Zeka Asistanı */
+const EVREN_API_URL = "https://evren-llmapi.ssyz.org.tr/v1/chat/completions";
+const EVREN_MODEL = "qwen3-vl-30b";
+const EVREN_KEY_STORAGE = "evren_api_key";
+
+function getEvrenApiKey() {
+  return localStorage.getItem(EVREN_KEY_STORAGE) || "";
+}
+
+function saveEvrenApiKey(key) {
+  localStorage.setItem(EVREN_KEY_STORAGE, key.trim());
+}
+
+async function isaxAriYapayZekaSor(soru, kovanOzeti = "") {
+  const apiKey = getEvrenApiKey();
+  if (!apiKey) {
+    throw new Error("Önce EVREN API anahtarını girmeniz gerekiyor.");
+  }
+
+  const sistemMesaji =
+    "Sen Gülnar ve Anamur (Mersin) bölgesini bilen uzman bir arıcılık asistanısın. " +
+    "Yanıtların kısa, doğrudan uygulanabilir ve Türkçe olsun.";
+
+  const kullaniciMesaji = kovanOzeti
+    ? `Kovan Bilgisi:\n${kovanOzeti}\n\nSoru/İstek: ${soru}`
+    : soru;
+
+  const response = await fetch(EVREN_API_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-API-Key": apiKey
+    },
+    body: JSON.stringify({
+      model: EVREN_MODEL,
+      messages: [
+        { role: "system", content: sistemMesaji },
+        { role: "user", content: kullaniciMesaji }
+      ],
+      max_tokens: 1024,
+      temperature: 0.5
+    })
+  });
+
+  if (!response.ok) {
+    const hataMetni = await response.text();
+    throw new Error(`API Hatası (${response.status}): ${hataMetni}`);
+  }
+
+  const data = await response.json();
+  return data.choices[0].message.content;
+}
+
+/* Kovan Kartı İçin AI Asistan Penceresi (Modal) */
+function openAiModal(hiveId) {
+  const h = state.hives.find((x) => x.id === hiveId);
+  if (!h) return;
+
+  const lastFeed = getLastFeeding(h.id);
+  const savedKey = getEvrenApiKey();
+  const kovanOzeti =
+    `Ad: ${h.name}, Irk: ${h.breed}, Çerçeve: ${h.frames}, Konum: ${h.location}, ` +
+    `Ağırlık: ${Number(h.weight).toFixed(1)} kg, Durum: ${h.status}, ` +
+    `Ana Arı Yılı: ${h.queenYear || "-"}, ` +
+    `Son Besleme/İlaç: ${lastFeed ? `${lastFeed.type} (${lastFeed.date})` : "Kayıt yok"}`;
+
+  showModal(
+    `${h.name} — 🤖 AI Asistan`,
+    `
+      <div class="field">
+        <label>EVREN API Anahtarı</label>
+        <input id="aiKeyInput" type="password" value="${savedKey}" placeholder="evren_llm_..." />
+      </div>
+      <div class="field">
+        <label>Sorunuz</label>
+        <textarea id="aiQuestionInput" rows="2" placeholder="Örn: Bu hafta nasıl bakım ve besleme yapmalıyım?">Bu kovana bu hafta nasıl bir bakım ve besleme yapmalıyım?</textarea>
+      </div>
+      <button type="button" id="askAiSubmitBtn" class="modal-submit">🤖 Yapay Zekaya Sor</button>
+      <div id="aiResultBox" style="margin-top:12px; padding:10px; border-radius:8px; background:rgba(148,163,184,0.12); white-space:pre-wrap; min-height:48px;"></div>
+    `,
+    () => {}
+  );
+
+  const askBtn = document.getElementById("askAiSubmitBtn");
+  const resultBox = document.getElementById("aiResultBox");
+  askBtn.onclick = async () => {
+    const keyVal = document.getElementById("aiKeyInput").value.trim();
+    const qVal = document.getElementById("aiQuestionInput").value.trim();
+    if (keyVal) saveEvrenApiKey(keyVal);
+    if (!qVal) {
+      resultBox.textContent = "Lütfen bir soru yazın.";
+      return;
+    }
+    askBtn.disabled = true;
+    resultBox.textContent = "Yapay zeka analiz ediyor...";
+    try {
+      const yanit = await isaxAriYapayZekaSor(qVal, kovanOzeti);
+      resultBox.textContent = yanit;
+    } catch (err) {
+      resultBox.textContent = "Hata: " + err.message;
+    } finally {
+      askBtn.disabled = false;
+    }
+  };
 }
