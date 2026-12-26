@@ -1,181 +1,1792 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>İsaxArı • Saha Modu</title>
-  <link rel="stylesheet" href="style.css" />
-  <!-- QR Kod Etiketi Oluşturma Kütüphanesi -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>İsaxArı – Arılık ve Kovan Takip Sistemi</title>
+  <style>
+    :root {
+      --bg: #f5f6f8;
+      --surface: #ffffff;
+      --surface-2: #eef0f4;
+      --text: #1c1f26;
+      --muted: #606776;
+      --border: #dcdfe6;
+      --accent: #d97706;
+      --accent-hover: #b45309;
+      --accent-soft: #fef3c7;
+      --ok: #15803d;
+      --ok-soft: #dcfce7;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #dc2626;
+      --danger-dark: #b91c1c;
+      --danger-soft: #fee2e2;
+      --shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+      --radius: 14px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f1117;
+      --surface: #181c25;
+      --surface-2: #222734;
+      --text: #f1f5f9;
+      --muted: #9aa4b2;
+      --border: #2e3444;
+      --accent: #f59e0b;
+      --accent-hover: #d97706;
+      --accent-soft: #3a2b0d;
+      --ok: #22c55e;
+      --ok-soft: #10321e;
+      --warn: #f59e0b;
+      --warn-soft: #3a2b0d;
+      --danger: #dc2626;
+      --danger-dark: #991b1b;
+      --danger-soft: #421414;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Auth */
+    .auth-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 24px;
+      box-shadow: var(--shadow);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .brand-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #f59e0b, #b45309);
+      color: #fff;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .brand h1 { font-size: 21px; font-weight: 800; }
+    .brand p { font-size: 12px; color: var(--muted); }
+
+    .tabs-inline {
+      display: flex;
+      gap: 6px;
+      background: var(--surface-2);
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 18px;
+    }
+    .tabs-inline button {
+      flex: 1;
+      border: 0;
+      background: transparent;
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .tabs-inline button.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      outline: none;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+    .btn-danger:hover { background: var(--danger-dark); }
+    .btn-sm { padding: 7px 10px; font-size: 12px; border-radius: 8px; }
+    .btn-block { width: 100%; }
+
+    .link-btn {
+      background: none;
+      border: 0;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .alert {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+    .alert-err { background: var(--danger-soft); color: var(--danger); border: 1px solid rgba(220,38,38,0.3); }
+    .alert-ok { background: var(--ok-soft); color: var(--ok); border: 1px solid rgba(21,128,61,0.3); }
+    .alert-info { background: var(--accent-soft); color: var(--warn); border: 1px solid rgba(217,119,6,0.3); }
+
+    /* App Shell */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 10px; }
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .nav {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 10px 16px 0;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .nav button {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 13px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .nav button.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* Metrics */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+    .kpi.kpi-danger {
+      background: var(--danger);
+      border-color: var(--danger-dark);
+      color: #fff;
+    }
+    .kpi.kpi-danger .kpi-label { color: rgba(255,255,255,0.88); }
+    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 24px; font-weight: 800; margin-top: 4px; }
+
+    /* Cards & Grids */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .panel-title { font-size: 16px; font-weight: 700; }
+
+    .hive-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 14px;
+    }
+
+    .hive-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: transform 0.12s ease;
+    }
+    .hive-card:hover { transform: translateY(-1px); }
+
+    /* Madde 2: Ana arı olmayan kovan KOMPLE KIRMIZI */
+    .hive-card.queenless {
+      background: #dc2626 !important;
+      border-color: #991b1b !important;
+      color: #ffffff !important;
+    }
+    .hive-card.queenless .muted,
+    .hive-card.queenless .hive-meta {
+      color: rgba(255, 255, 255, 0.92) !important;
+    }
+    .hive-card.queenless .badge-soft {
+      background: rgba(255, 255, 255, 0.2) !important;
+      color: #ffffff !important;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+    }
+    .hive-card.queenless .weather-box {
+      background: rgba(0, 0, 0, 0.18) !important;
+      border-color: rgba(255, 255, 255, 0.3) !important;
+      color: #ffffff !important;
+    }
+    .hive-card.queenless .btn-secondary {
+      background: rgba(255, 255, 255, 0.18) !important;
+      color: #ffffff !important;
+      border-color: rgba(255, 255, 255, 0.4) !important;
+    }
+
+    .hive-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .hive-name { font-size: 16px; font-weight: 800; }
+    .hive-meta { font-size: 12px; color: var(--muted); }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; }
+    .badge-soft {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--text);
+    }
+    .badge-ok { background: var(--ok-soft); color: var(--ok); }
+    .badge-red { background: #7f1d1d; color: #fff; }
+
+    .queen-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1px solid rgba(0,0,0,0.25);
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    .weather-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 640px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .toolbar input, .toolbar select {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      font-size: 13px;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    th {
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--surface-2);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 560px;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .modal-header h3 { font-size: 17px; }
+    .close-btn {
+      border: 0;
+      background: var(--surface-2);
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .muted { color: var(--muted); font-size: 12px; }
+    .actions-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+  </style>
 </head>
 <body>
-  <!-- GİRİŞ / KAYIT EKRANI -->
-  <div class="auth-screen" id="authScreen">
+
+  <!-- AUTH SCREEN -->
+  <div id="authScreen" class="auth-wrap">
     <div class="auth-card">
-      <div class="auth-brand">
-        <div class="brand-badge">🐝</div>
+      <div class="brand">
+        <div class="brand-badge">İA</div>
         <div>
-          <div class="brand-title">İsaxArı</div>
-          <div class="brand-sub">SAHA MODU</div>
+          <h1>İsaxArı</h1>
+          <p>Çevrim Dışı Arılık ve Kovan Takip Sistemi</p>
         </div>
       </div>
 
-      <div class="auth-tabs">
-        <button class="auth-tab active" id="loginTabBtn" type="button">Giriş Yap</button>
-        <button class="auth-tab" id="registerTabBtn" type="button">Yeni Kullanıcı</button>
+      <div id="authAlert" class="alert hidden"></div>
+
+      <div class="tabs-inline" id="authTabs">
+        <button type="button" class="active" data-auth="login">Giriş Yap</button>
+        <button type="button" data-auth="register">Kayıt Ol</button>
       </div>
 
-      <!-- Giriş Formu -->
-      <form id="loginForm" class="auth-form">
+      <!-- LOGIN FORM -->
+      <form id="loginForm">
         <div class="field">
-          <label>Kullanıcı Adı</label>
-          <input id="loginUsername" type="text" placeholder="Örn: isaxari" required autocomplete="username" />
+          <label>Kullanıcı Adı veya Telefon</label>
+          <input type="text" id="loginUser" placeholder="ör. isa veya 05XXXXXXXXX" required />
         </div>
         <div class="field">
           <label>Şifre</label>
-          <input id="loginPassword" type="password" placeholder="Şifreniz" required autocomplete="current-password" />
+          <input type="password" id="loginPass" placeholder="Şifreniz" required />
         </div>
-        <div class="auth-error hidden" id="loginError"></div>
-        <button class="modal-submit" type="submit">Giriş Yap</button>
-        <div class="auth-hint">Varsayılan hesap: <strong>isaxari</strong> / Şifre: <strong>1234</strong></div>
+        <button type="submit" class="btn btn-primary btn-block">Giriş Yap</button>
+        <div style="text-align:center; margin-top:12px;">
+          <button type="button" class="link-btn" id="openForgotBtn">Şifremi Unuttum</button>
+        </div>
+        <p class="muted" style="text-align:center; margin-top:10px;">
+          İlk kurulum yönetici: <strong>isa</strong> / <strong>1234</strong>
+        </p>
       </form>
 
-      <!-- Yeni Kullanıcı Oluşturma Formu -->
-      <form id="registerForm" class="auth-form hidden">
+      <!-- REGISTER FORM (Madde 4: Telefon Zorunlu) -->
+      <form id="registerForm" class="hidden">
         <div class="field">
-          <label>Ad Soyad (Görünecek İsim)</label>
-          <input id="regDisplayName" type="text" placeholder="Örn: Ahmet Yılmaz" required />
+          <label>Ad Soyad *</label>
+          <input type="text" id="regName" placeholder="Adınız Soyadınız" required />
         </div>
         <div class="field">
-          <label>Kullanıcı Adı</label>
-          <input id="regUsername" type="text" placeholder="Örn: ahmet" required autocomplete="username" />
+          <label>Kullanıcı Adı *</label>
+          <input type="text" id="regUser" placeholder="Kullanıcı adı (boşluksuz)" required />
         </div>
         <div class="field">
-          <label>Şifre</label>
-          <input id="regPassword" type="password" placeholder="En az 4 karakter" minlength="4" required autocomplete="new-password" />
+          <label>Telefon Numarası * (Zorunlu)</label>
+          <input type="tel" id="regPhone" placeholder="05XX XXX XX XX" required />
         </div>
-        <div class="auth-error hidden" id="registerError"></div>
-        <button class="modal-submit" type="submit">Kullanıcı Oluştur ve Giriş Yap</button>
+        <div class="field">
+          <label>Şifre *</label>
+          <input type="password" id="regPass" placeholder="En az 4 karakter" minlength="4" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Kayıt Ol</button>
       </form>
+
+      <!-- FORGOT PASSWORD FORM (Madde 5: Telefon ile şifre sıfırlama) -->
+      <div id="forgotWrap" class="hidden">
+        <div id="forgotStep1">
+          <div class="field">
+            <label>Kayıtlı Telefon Numaranız *</label>
+            <input type="tel" id="forgotPhone" placeholder="05XX XXX XX XX" />
+          </div>
+          <button type="button" class="btn btn-primary btn-block" id="forgotSendCodeBtn">Doğrulama Kodu Oluştur</button>
+        </div>
+
+        <div id="forgotStep2" class="hidden">
+          <div class="alert alert-info" id="forgotCodeBanner"></div>
+          <div class="field">
+            <label>Doğrulama Kodu *</label>
+            <input type="text" id="forgotCodeInput" placeholder="6 haneli kod" maxlength="6" />
+          </div>
+          <div class="field">
+            <label>Yeni Şifre *</label>
+            <input type="password" id="forgotNewPass" placeholder="En az 4 karakter" minlength="4" />
+          </div>
+          <div class="field">
+            <label>Yeni Şifre (Tekrar) *</label>
+            <input type="password" id="forgotNewPass2" placeholder="Yeni şifreyi tekrar girin" minlength="4" />
+          </div>
+          <button type="button" class="btn btn-primary btn-block" id="forgotResetBtn">Şifreyi Güncelle</button>
+        </div>
+
+        <div style="text-align:center; margin-top:12px;">
+          <button type="button" class="link-btn" id="backToLoginBtn">Giriş ekranına dön</button>
+        </div>
+      </div>
     </div>
   </div>
 
-  <!-- ANA UYGULAMA -->
-  <div class="app-shell hidden" id="appShell">
-    <!-- Sol Menü -->
-    <aside class="sidebar">
-      <div class="brand">
-        <div class="brand-badge">🐝</div>
+  <!-- MAIN APP -->
+  <div id="appScreen" class="hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-badge" style="width:36px;height:36px;font-size:15px;">İA</div>
         <div>
-          <div class="brand-title">İsaxArı</div>
-          <div class="brand-sub">SAHA MODU</div>
+          <strong style="font-size:16px;">İsaxArı</strong>
+          <div class="muted" id="currentUserLabel"></div>
         </div>
       </div>
-
-      <div class="active-user-box">
-        <div class="user-name" id="activeUserDisplayName">Kullanıcı</div>
-        <div class="user-handle" id="activeUserHandle">@kullanici</div>
+      <div class="topbar-right">
+        <button class="btn btn-secondary btn-sm" id="themeToggleBtn">Tema</button>
+        <button class="btn btn-secondary btn-sm" id="logoutBtn">Çıkış</button>
       </div>
+    </header>
 
-      <nav class="nav-list" id="navList">
-        <button class="nav-btn active" data-tab="panel" type="button">
-          <span class="nav-icon">🧭</span> Panel
-        </button>
-        <button class="nav-btn" data-tab="kovanlar" type="button">
-          <span class="nav-icon">🏠</span> Kovanlar
-        </button>
-        <button class="nav-btn" data-tab="kontroller" type="button">
-          <span class="nav-icon">📋</span> Kontroller
-        </button>
-        <button class="nav-btn" data-tab="besleme" type="button">
-          <span class="nav-icon">🧪</span> Besleme & İlaç
-        </button>
-        <button class="nav-btn" data-tab="sensorler" type="button">
-          <span class="nav-icon">📡</span> Sensörler
-        </button>
-        <button class="nav-btn" data-tab="hasat" type="button">
-          <span class="nav-icon">🍯</span> Bal Hasadı
-        </button>
-      </nav>
+    <nav class="nav" id="mainNav">
+      <button type="button" class="active" data-tab="hives">Kovanlar</button>
+      <button type="button" data-tab="regions">Bölgeler & Hava</button>
+      <button type="button" data-tab="records">Denetim & Hasat</button>
+      <button type="button" data-tab="users" id="usersTabBtn">Kullanıcı & Giriş Kayıtları</button>
+      <button type="button" data-tab="backup">Yedek & Dışa Aktar</button>
+    </nav>
 
-      <div class="sidebar-footer">
-        <button class="ghost-btn" id="themeToggleBtn" type="button">🌙 Koyu Tema</button>
-        <button class="ghost-btn" id="exportCsvBtn" type="button">📊 Excel (CSV) İndir</button>
-        <button class="ghost-btn" id="exportJsonBtn" type="button">💾 JSON Yedek Al</button>
-        <label class="ghost-btn file-label">
-          📂 JSON Yükle
-          <input type="file" id="importJsonInput" accept="application/json" hidden />
-        </label>
-        <button class="ghost-btn logout-btn" id="logoutBtn" type="button">🚪 Çıkış Yap</button>
-        <div class="status-pill">v2.5.0 • Çevrimdışı Hazır</div>
-      </div>
-    </aside>
+    <main class="container">
+      <!-- KPI ROW -->
+      <section class="kpi-grid" id="kpiGrid"></section>
 
-    <!-- Ana İçerik -->
-    <main class="main-area">
-      <header class="topbar">
-        <div class="search-wrap">
-          <span class="search-icon">🔍</span>
-          <input id="searchInput" type="search" placeholder="Kovan, ırk, yem, ilaç, not veya işlem ara..." />
-        </div>
-        <div class="topbar-actions">
-          <button class="primary-btn" id="openControlModalBtn" type="button">+ Kontrol Kaydet</button>
-          <div class="topbar-meta" id="topbarMeta">Gülnar / Saray Mahallesi • Çevrimdışı</div>
-        </div>
-      </header>
-
-      <!-- Özet Kartları -->
-      <section class="stats-grid" id="statsGrid">
-        <div class="stat-card">
-          <div>
-            <div class="stat-label">Aktif Kovan</div>
-            <div class="stat-value" id="statActiveHives">0</div>
-            <div class="stat-note">Tüm kovanlar aktif</div>
+      <!-- TAB: HIVES -->
+      <section id="tab-hives">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Kovan Listesi (Maks. 100 Kovan)</div>
+            <div class="toolbar">
+              <input type="text" id="hiveSearch" placeholder="Kovan no, ad veya bölge ara..." />
+              <select id="hiveFilter">
+                <option value="all">Tümü</option>
+                <option value="queenless">Ana Arı Yok (Kırmızı)</option>
+                <option value="queenok">Ana Arısı Var</option>
+                <option value="karakovan">Kara Kovan Petekli</option>
+              </select>
+              <button class="btn btn-primary btn-sm" id="newHiveBtn">+ Kovan Ekle</button>
+            </div>
           </div>
-          <div class="stat-icon">🐝</div>
-        </div>
-        <div class="stat-card">
-          <div>
-            <div class="stat-label">Ort. Ağırlık</div>
-            <div class="stat-value" id="statAvgWeight">0.0 kg</div>
-            <div class="stat-note">Güncel ortalama</div>
-          </div>
-          <div class="stat-icon">⚖️</div>
-        </div>
-        <div class="stat-card">
-          <div>
-            <div class="stat-label">Hasada Hazır</div>
-            <div class="stat-value" id="statReadyHarvest">0</div>
-            <div class="stat-badge-amber">Hasada Hazır</div>
-          </div>
-          <div class="stat-icon">🍯</div>
-        </div>
-        <div class="stat-card">
-          <div>
-            <div class="stat-label">Toplam Hasat</div>
-            <div class="stat-value" id="statTotalHarvest">0.0 kg</div>
-            <div class="stat-note">Bu sezon</div>
-          </div>
-          <div class="stat-icon">🍯</div>
+          <div class="hive-grid" id="hiveGrid"></div>
         </div>
       </section>
 
-      <!-- Sekme İçerikleri -->
-      <section id="tabContent"></section>
+      <!-- TAB: REGIONS & WEATHER (Madde 1) -->
+      <section id="tab-regions" class="hidden">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Arılık Bölgeleri ve Canlı Hava Durumu</div>
+            <div class="toolbar">
+              <button class="btn btn-secondary btn-sm" id="refreshAllWeatherBtn">Tüm Hava Durumlarını Güncelle</button>
+              <button class="btn btn-primary btn-sm" id="newRegionBtn">+ Bölge / Konum Ekle</button>
+            </div>
+          </div>
+          <p class="muted" style="margin-bottom:12px;">
+            Bölge adı veya GPS konumu ile kayıt oluşturabilirsiniz. İnternet bağlantısı olduğunda Open-Meteo üzerinden sıcaklık, nem ve yağış bilgisi otomatik çekilir; çevrim dışı iken son veri önbellekte gösterilir.
+          </p>
+          <div class="hive-grid" id="regionGrid"></div>
+        </div>
+      </section>
+
+      <!-- TAB: RECORDS -->
+      <section id="tab-records" class="hidden">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Denetim, Besleme, Varroa, Sensör ve Hasat Kayıtları</div>
+            <button class="btn btn-primary btn-sm" id="newRecordBtn">+ Kayıt Ekle</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tarih</th>
+                  <th>Kovan</th>
+                  <th>Tür</th>
+                  <th>Petek (Std / Kara)</th>
+                  <th>Sıcaklık / Nem</th>
+                  <th>Miktar / Not</th>
+                  <th>İşlem</th>
+                </tr>
+              </thead>
+              <tbody id="recordsTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: USERS & LOGIN LOGS (Madde 4) -->
+      <section id="tab-users" class="hidden">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Kayıtlı Kullanıcılar (Telefon Bilgileri)</div>
+            <div class="toolbar">
+              <input type="text" id="userSearch" placeholder="Ad, kullanıcı veya telefon..." />
+              <button class="btn btn-secondary btn-sm" id="exportUsersCsvBtn">CSV İndir</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ad Soyad</th>
+                  <th>Kullanıcı Adı</th>
+                  <th>Telefon</th>
+                  <th>Rol</th>
+                  <th>Kayıt Tarihi</th>
+                  <th>Son Giriş</th>
+                </tr>
+              </thead>
+              <tbody id="usersTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Giriş Hareket Kayıtları</div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tarih / Saat</th>
+                  <th>Ad Soyad</th>
+                  <th>Kullanıcı Adı</th>
+                  <th>Telefon</th>
+                </tr>
+              </thead>
+              <tbody id="loginLogsTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: BACKUP -->
+      <section id="tab-backup" class="hidden">
+        <div class="panel">
+          <div class="panel-title" style="margin-bottom:10px;">Yedekleme ve Dışa Aktarma</div>
+          <p class="muted" style="margin-bottom:14px;">
+            Tüm kovan, bölge, denetim, kullanıcı ve giriş kayıtlarınızı JSON dosyası olarak yedekleyebilir veya Excel uyumlu CSV dosyası olarak indirebilirsiniz.
+          </p>
+          <div class="actions-row">
+            <button class="btn btn-primary" id="exportJsonBtn">JSON Yedek İndir</button>
+            <label class="btn btn-secondary" style="cursor:pointer;">
+              JSON Yedek Yükle
+              <input type="file" id="importJsonInput" accept=".json,application/json" class="hidden" />
+            </label>
+            <button class="btn btn-secondary" id="exportHivesCsvBtn">Kovanlar CSV (Excel)</button>
+            <button class="btn btn-secondary" id="exportRecordsCsvBtn">Kayıtlar CSV (Excel)</button>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
-  <!-- Ortak Modal -->
-  <div class="modal-backdrop hidden" id="modalBackdrop">
+  <!-- MODAL: HIVE -->
+  <div id="hiveModal" class="modal-backdrop hidden">
     <div class="modal">
       <div class="modal-header">
-        <h2 id="modalTitle">İşlem</h2>
-        <button class="close-btn" id="closeModalBtn" type="button">✕</button>
+        <h3 id="hiveModalTitle">Kovan Ekle</h3>
+        <button class="close-btn" data-close="hiveModal">&times;</button>
       </div>
-      <form id="modalForm" class="modal-form"></form>
+      <form id="hiveForm">
+        <input type="hidden" id="hiveId" />
+        <div class="grid-2">
+          <div class="field">
+            <label>Kovan Adı / No *</label>
+            <input type="text" id="hiveName" placeholder="ör. Kovan 01" required />
+          </div>
+          <div class="field">
+            <label>Ana Arı Durumu *</label>
+            <select id="hiveQueenStatus">
+              <option value="var">Ana Arı Var</option>
+              <option value="yok">Ana Arı Yok (Komple Kırmızı)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>Ana Arı Yılı (Renk Kodu)</label>
+            <select id="hiveQueenYear">
+              <option value="2026">2026 (Beyaz)</option>
+              <option value="2025">2025 (Mavi)</option>
+              <option value="2024">2024 (Yeşil)</option>
+              <option value="2023">2023 (Kırmızı)</option>
+              <option value="2022">2022 (Sarı)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Kovan Tipi</label>
+            <select id="hiveType">
+              <option value="Langstroth">Standart (Langstroth)</option>
+              <option value="Kara Kovan">Kara Kovan</option>
+              <option value="Karma">Karma (Standart + Kara Kovan Petek)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Madde 3: Standart ve Kara Kovan Petek Sayısı -->
+        <div class="grid-2">
+          <div class="field">
+            <label>Standart Petek / Çerçeve Sayısı *</label>
+            <input type="number" id="hiveStdFrames" min="0" max="50" value="0" required />
+          </div>
+          <div class="field">
+            <label>Kara Kovan Petek Sayısı *</label>
+            <input type="number" id="hiveKaraFrames" min="0" max="50" value="0" required />
+          </div>
+        </div>
+
+        <!-- Madde 1: Bölge adı ve konum -->
+        <div class="field">
+          <label>Bölge Seçimi (Kayıtlı Bölgeler)</label>
+          <select id="hiveRegionSelect"></select>
+        </div>
+        <div class="field">
+          <label>Veya Bölge Adı Girin</label>
+          <input type="text" id="hiveRegionName" placeholder="ör. Gülnar / Bolyaran" />
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Enlem (Latitude)</label>
+            <input type="number" step="any" id="hiveLat" placeholder="36.3396" />
+          </div>
+          <div class="field">
+            <label>Boylam (Longitude)</label>
+            <input type="number" step="any" id="hiveLon" placeholder="33.4017" />
+          </div>
+        </div>
+        <div class="actions-row" style="margin-bottom:12px;">
+          <button type="button" class="btn btn-secondary btn-sm" id="hiveGpsBtn">GPS Konumumu Al</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="hiveFetchWeatherBtn">Hava Durumunu Getir</button>
+        </div>
+
+        <div class="field">
+          <label>Not</label>
+          <textarea id="hiveNote" rows="2" placeholder="Genel durum, gözlemler..."></textarea>
+        </div>
+
+        <div class="actions-row" style="justify-content:flex-end;">
+          <button type="button" class="btn btn-secondary" data-close="hiveModal">İptal</button>
+          <button type="submit" class="btn btn-primary">Kaydet</button>
+        </div>
+      </form>
     </div>
   </div>
 
-  <script src="app.js"></script>
+  <!-- MODAL: REGION -->
+  <div id="regionModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Bölge / Konum Ekle</h3>
+        <button class="close-btn" data-close="regionModal">&times;</button>
+      </div>
+      <form id="regionForm">
+        <div class="field">
+          <label>Bölge Adı *</label>
+          <input type="text" id="regLocationName" placeholder="ör. Duruhan Yaylası" required />
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Enlem (Latitude)</label>
+            <input type="number" step="any" id="regLat" placeholder="36.3396" />
+          </div>
+          <div class="field">
+            <label>Boylam (Longitude)</label>
+            <input type="number" step="any" id="regLon" placeholder="33.4017" />
+          </div>
+        </div>
+        <div class="actions-row" style="margin-bottom:12px;">
+          <button type="button" class="btn btn-secondary btn-sm" id="regionGpsBtn">GPS Konumumu Al</button>
+        </div>
+        <div class="actions-row" style="justify-content:flex-end;">
+          <button type="button" class="btn btn-secondary" data-close="regionModal">İptal</button>
+          <button type="submit" class="btn btn-primary">Bölgeyi Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: RECORD -->
+  <div id="recordModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Denetim / Besleme / Hasat Kaydı</h3>
+        <button class="close-btn" data-close="recordModal">&times;</button>
+      </div>
+      <form id="recordForm">
+        <div class="grid-2">
+          <div class="field">
+            <label>Tarih *</label>
+            <input type="date" id="recDate" required />
+          </div>
+          <div class="field">
+            <label>Kovan *</label>
+            <select id="recHiveId" required></select>
+          </div>
+        </div>
+        <div class="field">
+          <label>İşlem Türü *</label>
+          <select id="recType">
+            <option value="Denetim">Rutin Denetim</option>
+            <option value="Besleme">Besleme</option>
+            <option value="Varroa">Varroa / İlaçlama</option>
+            <option value="Sensör">Sensör Okuması</option>
+            <option value="Hasat">Bal Hasadı</option>
+          </select>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Standart Petek Sayısı</label>
+            <input type="number" id="recStdFrames" min="0" max="50" placeholder="Opsiyonel" />
+          </div>
+          <div class="field">
+            <label>Kara Kovan Petek Sayısı</label>
+            <input type="number" id="recKaraFrames" min="0" max="50" placeholder="Opsiyonel" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Sıcaklık (°C)</label>
+            <input type="number" step="0.1" id="recTemp" placeholder="ör. 34.5" />
+          </div>
+          <div class="field">
+            <label>Nem (%)</label>
+            <input type="number" step="1" id="recHum" placeholder="ör. 58" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Miktar (kg/L) veya Not</label>
+          <input type="text" id="recNote" placeholder="ör. 1.5 L şurup / 8 kg bal hasadı" />
+        </div>
+        <div class="actions-row" style="justify-content:flex-end;">
+          <button type="button" class="btn btn-secondary" data-close="recordModal">İptal</button>
+          <button type="submit" class="btn btn-primary">Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const KEYS = {
+      users: 'isaxari_users_v2',
+      session: 'isaxari_session_v2',
+      logs: 'isaxari_login_logs_v2',
+      hives: 'isaxari_hives_v2',
+      regions: 'isaxari_regions_v2',
+      records: 'isaxari_records_v2',
+      theme: 'isaxari_theme_v2'
+    };
+
+    const QUEEN_COLORS = {
+      '2026': '#ffffff',
+      '2025': '#2563eb',
+      '2024': '#16a34a',
+      '2023': '#dc2626',
+      '2022': '#eab308'
+    };
+
+    function load(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+    function save(key, val) {
+      localStorage.setItem(key, JSON.stringify(val));
+    }
+
+    function normalizePhone(raw) {
+      return String(raw || '').replace(/\D/g, '').replace(/^90/, '').replace(/^0?/, '0').slice(0, 11);
+    }
+
+    function isValidPhone(raw) {
+      const p = normalizePhone(raw);
+      return /^05\d{9}$/.test(p) || /^\d{10,11}$/.test(p);
+    }
+
+    function uid(prefix) {
+      return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+    }
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function fmtDateTime(iso) {
+      if (!iso) return '-';
+      try { return new Date(iso).toLocaleString('tr-TR'); } catch { return iso; }
+    }
+
+    // Seed default admin user (İsa)
+    function ensureSeed() {
+      const users = load(KEYS.users, []);
+      if (!users.length) {
+        users.push({
+          id: 'u_admin_isa',
+          name: 'İsa Kabak',
+          username: 'isa',
+          phone: '05000000000',
+          password: '1234',
+          role: 'admin',
+          createdAt: new Date().toISOString(),
+          lastLoginAt: null
+        });
+        save(KEYS.users, users);
+      }
+    }
+
+    // Auth helpers
+    let currentUser = null;
+    let pendingReset = null;
+
+    function showAuthAlert(msg, type = 'err') {
+      const el = document.getElementById('authAlert');
+      el.textContent = msg;
+      el.className = 'alert alert-' + type;
+      el.classList.remove('hidden');
+    }
+    function hideAuthAlert() {
+      document.getElementById('authAlert').classList.add('hidden');
+    }
+
+    function logUserLogin(user) {
+      const users = load(KEYS.users, []);
+      const idx = users.findIndex(u => u.id === user.id);
+      const now = new Date().toISOString();
+      if (idx >= 0) {
+        users[idx].lastLoginAt = now;
+        save(KEYS.users, users);
+      }
+      const logs = load(KEYS.logs, []);
+      logs.unshift({
+        id: uid('log'),
+        userId: user.id,
+        name: user.name,
+        username: user.username,
+        phone: user.phone,
+        at: now
+      });
+      save(KEYS.logs, logs.slice(0, 500));
+    }
+
+    function enterApp(user) {
+      currentUser = user;
+      save(KEYS.session, user.id);
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('appScreen').classList.remove('hidden');
+      document.getElementById('currentUserLabel').textContent =
+        `${user.name} (${user.phone})${user.role === 'admin' ? ' · Yönetici' : ''}`;
+      document.getElementById('usersTabBtn').classList.toggle('hidden', user.role !== 'admin');
+      renderAll();
+    }
+
+    function logout() {
+      localStorage.removeItem(KEYS.session);
+      currentUser = null;
+      document.getElementById('appScreen').classList.add('hidden');
+      document.getElementById('authScreen').classList.remove('hidden');
+      document.getElementById('loginForm').reset();
+      hideAuthAlert();
+    }
+
+    // Theme
+    function applyTheme(t) {
+      document.documentElement.setAttribute('data-theme', t);
+      localStorage.setItem(KEYS.theme, t);
+    }
+
+    // Weather API (Open-Meteo - ücretsiz, API key gerekmez)
+    async function fetchWeatherByCoords(lat, lon) {
+      const url =
+        `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}` +
+        `&longitude=${encodeURIComponent(lon)}` +
+        `&current=temperature_2m,relative_humidity_2m,precipitation` +
+        `&daily=precipitation_probability_max&timezone=auto&forecast_days=1`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('Hava durumu alınamadı');
+      const data = await res.json();
+      const cur = data.current || {};
+      const rainProb = data.daily?.precipitation_probability_max?.[0] ?? null;
+      return {
+        temp: cur.temperature_2m,
+        humidity: cur.relative_humidity_2m,
+        precipitation: cur.precipitation,
+        rainProb,
+        updatedAt: new Date().toISOString()
+      };
+    }
+
+    function getGPS() {
+      return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) return reject(new Error('Bu cihazda GPS desteklenmiyor.'));
+        navigator.geolocation.getCurrentPosition(
+          pos => resolve({ lat: Number(pos.coords.latitude.toFixed(6)), lon: Number(pos.coords.longitude.toFixed(6)) }),
+          () => reject(new Error('Konum izni alınamadı. Lütfen konum servisini açın.')),
+          { enableHighAccuracy: true, timeout: 10000 }
+        );
+      });
+    }
+
+    async function shareLocation(name, lat, lon, weather) {
+      const mapsUrl = (lat != null && lon != null) ? `https://maps.google.com/?q=${lat},${lon}` : '';
+      const wText = weather
+        ? ` | Sıcaklık: ${weather.temp}°C, Nem: %${weather.humidity}, Yağış: ${weather.precipitation ?? 0} mm` +
+          (weather.rainProb != null ? ` (%${weather.rainProb})` : '')
+        : '';
+      const text = `İsaxArı Bölge: ${name}${mapsUrl ? '\nKonum: ' + mapsUrl : ''}${wText}`;
+      if (navigator.share) {
+        try { await navigator.share({ title: 'İsaxArı Bölge Paylaşımı', text }); return; } catch {}
+      }
+      if (navigator.clipboard) {
+        try { await navigator.clipboard.writeText(text); alert('Bölge ve konum bilgisi panoya kopyalandı.'); return; } catch {}
+      }
+      prompt('Paylaşmak için kopyalayın:', text);
+    }
+
+    // CSV Helper
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+    function csvRow(arr) {
+      return arr.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';');
+    }
+
+    // Renderers
+    function renderKPIs() {
+      const hives = load(KEYS.hives, []);
+      const regions = load(KEYS.regions, []);
+      const queenless = hives.filter(h => h.queenStatus === 'yok').length;
+      const stdTotal = hives.reduce((s, h) => s + Number(h.stdFrames || 0), 0);
+      const karaTotal = hives.reduce((s, h) => s + Number(h.karaFrames || 0), 0);
+
+      document.getElementById('kpiGrid').innerHTML = `
+        <div class="kpi">
+          <div class="kpi-label">Toplam Kovan</div>
+          <div class="kpi-val">${hives.length} / 100</div>
+        </div>
+        <div class="kpi ${queenless > 0 ? 'kpi-danger' : ''}">
+          <div class="kpi-label">Ana Arı Yok (Kritik)</div>
+          <div class="kpi-val">${queenless}</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Standart Petek</div>
+          <div class="kpi-val">${stdTotal}</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Kara Kovan Petek</div>
+          <div class="kpi-val">${karaTotal}</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Kayıtlı Bölge</div>
+          <div class="kpi-val">${regions.length}</div>
+        </div>
+      `;
+    }
+
+    function renderHives() {
+      const hives = load(KEYS.hives, []);
+      const q = document.getElementById('hiveSearch').value.trim().toLowerCase();
+      const filter = document.getElementById('hiveFilter').value;
+
+      const list = hives.filter(h => {
+        if (filter === 'queenless' && h.queenStatus !== 'yok') return false;
+        if (filter === 'queenok' && h.queenStatus === 'yok') return false;
+        if (filter === 'karakovan' && Number(h.karaFrames || 0) <= 0) return false;
+        if (q) {
+          const hay = `${h.name} ${h.regionName || ''} ${h.type || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const grid = document.getElementById('hiveGrid');
+      if (!list.length) {
+        grid.innerHTML = '<div class="muted">Gösterilecek kovan bulunamadı. "+ Kovan Ekle" ile başlayabilirsiniz.</div>';
+        return;
+      }
+
+      grid.innerHTML = list.map(h => {
+        const isQueenless = h.queenStatus === 'yok';
+        const std = Number(h.stdFrames || 0);
+        const kara = Number(h.karaFrames || 0);
+        const w = h.weather;
+        const qColor = QUEEN_COLORS[h.queenYear] || '#ffffff';
+        return `
+          <article class="hive-card ${isQueenless ? 'queenless' : ''}">
+            <div class="hive-top">
+              <div>
+                <div class="hive-name">${esc(h.name)}</div>
+                <div class="hive-meta">${esc(h.regionName || 'Bölge belirtilmedi')} · ${esc(h.type || 'Langstroth')}</div>
+              </div>
+              <span class="badge-soft ${isQueenless ? 'badge-red' : 'badge-ok'}">
+                ${isQueenless ? 'ANA ARI YOK' : `<span class="queen-dot" style="background:${qColor};"></span>${esc(h.queenYear || '')}`}
+              </span>
+            </div>
+
+            <div class="badges">
+              <span class="badge-soft">Standart Petek: <strong>${std}</strong></span>
+              <span class="badge-soft">Kara Kovan Petek: <strong>${kara}</strong></span>
+              <span class="badge-soft">Toplam: <strong>${std + kara}</strong></span>
+            </div>
+
+            ${w ? `
+              <div class="weather-box">
+                <span>🌡️ ${w.temp}°C</span>
+                <span>💧 Nem %${w.humidity}</span>
+                <span>🌧️ ${w.precipitation ?? 0} mm${w.rainProb != null ? ` (%${w.rainProb})` : ''}</span>
+              </div>
+            ` : (h.lat != null && h.lon != null
+              ? `<div class="weather-box"><span>Konum: ${h.lat}, ${h.lon}</span><span>Hava güncellenmedi</span></div>`
+              : '')}
+
+            ${h.note ? `<div class="muted">${esc(h.note)}</div>` : ''}
+
+            <div class="actions-row">
+              <button class="btn btn-secondary btn-sm" onclick="editHive('${h.id}')">Düzenle</button>
+              <button class="btn btn-secondary btn-sm" onclick="shareHiveLocation('${h.id}')">Konum Paylaş</button>
+              <button class="btn btn-secondary btn-sm" onclick="deleteHive('${h.id}')">Sil</button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderRegions() {
+      const regions = load(KEYS.regions, []);
+      const grid = document.getElementById('regionGrid');
+      if (!regions.length) {
+        grid.innerHTML = '<div class="muted">Henüz bölge eklenmedi. "+ Bölge / Konum Ekle" butonunu kullanın.</div>';
+        return;
+      }
+      grid.innerHTML = regions.map(r => {
+        const w = r.weather;
+        return `
+          <article class="hive-card">
+            <div class="hive-top">
+              <div>
+                <div class="hive-name">${esc(r.name)}</div>
+                <div class="hive-meta">${r.lat != null && r.lon != null ? `${r.lat}, ${r.lon}` : 'GPS koordinatı girilmedi'}</div>
+              </div>
+            </div>
+            ${w ? `
+              <div class="weather-box">
+                <span>🌡️ <strong>${w.temp}°C</strong></span>
+                <span>💧 Nem: <strong>%${w.humidity}</strong></span>
+                <span>🌧️ Yağış: <strong>${w.precipitation ?? 0} mm</strong>${w.rainProb != null ? ` (%${w.rainProb})` : ''}</span>
+              </div>
+              <div class="muted">Son güncelleme: ${fmtDateTime(w.updatedAt)}</div>
+            ` : '<div class="muted">Hava durumu bilgisi yok (GPS ekleyip yenileyin).</div>'}
+            <div class="actions-row">
+              <button class="btn btn-secondary btn-sm" onclick="refreshRegionWeather('${r.id}')">Hava Yenile</button>
+              <button class="btn btn-secondary btn-sm" onclick="shareRegion('${r.id}')">Paylaş</button>
+              <button class="btn btn-secondary btn-sm" onclick="deleteRegion('${r.id}')">Sil</button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderRecords() {
+      const records = load(KEYS.records, []);
+      const hives = load(KEYS.hives, []);
+      const hMap = Object.fromEntries(hives.map(h => [h.id, h.name]));
+      const tb = document.getElementById('recordsTbody');
+      if (!records.length) {
+        tb.innerHTML = '<tr><td colspan="7" class="muted">Henüz kayıt yok.</td></tr>';
+        return;
+      }
+      tb.innerHTML = records.map(r => `
+        <tr>
+          <td>${esc(r.date)}</td>
+          <td>${esc(hMap[r.hiveId] || 'Silinmiş Kovan')}</td>
+          <td>${esc(r.type)}</td>
+          <td>${r.stdFrames ?? '-'} / ${r.karaFrames ?? '-'}</td>
+          <td>${r.temp != null ? r.temp + '°C' : '-'} / ${r.hum != null ? '%' + r.hum : '-'}</td>
+          <td>${esc(r.note || '-')}</td>
+          <td><button class="btn btn-secondary btn-sm" onclick="deleteRecord('${r.id}')">Sil</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function renderUsers() {
+      if (!currentUser || currentUser.role !== 'admin') return;
+      const q = document.getElementById('userSearch').value.trim().toLowerCase();
+      const users = load(KEYS.users, []).filter(u => {
+        if (!q) return true;
+        return `${u.name} ${u.username} ${u.phone}`.toLowerCase().includes(q);
+      });
+      document.getElementById('usersTbody').innerHTML = users.map(u => `
+        <tr>
+          <td>${esc(u.name)}</td>
+          <td>${esc(u.username)}</td>
+          <td><strong>${esc(u.phone)}</strong></td>
+          <td>${u.role === 'admin' ? 'Yönetici' : 'Kullanıcı'}</td>
+          <td>${fmtDateTime(u.createdAt)}</td>
+          <td>${fmtDateTime(u.lastLoginAt)}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="6" class="muted">Kullanıcı bulunamadı.</td></tr>';
+
+      const logs = load(KEYS.logs, []);
+      document.getElementById('loginLogsTbody').innerHTML = logs.map(l => `
+        <tr>
+          <td>${fmtDateTime(l.at)}</td>
+          <td>${esc(l.name)}</td>
+          <td>${esc(l.username)}</td>
+          <td>${esc(l.phone)}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="4" class="muted">Henüz giriş kaydı yok.</td></tr>';
+    }
+
+    function renderAll() {
+      renderKPIs();
+      renderHives();
+      renderRegions();
+      renderRecords();
+      renderUsers();
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function populateRegionSelect() {
+      const regions = load(KEYS.regions, []);
+      const sel = document.getElementById('hiveRegionSelect');
+      sel.innerHTML = '<option value="">-- Bölge Seçin (veya aşağıya yazın) --</option>' +
+        regions.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
+    }
+
+    // Global actions for inline handlers
+    window.editHive = function (id) {
+      const h = load(KEYS.hives, []).find(x => x.id === id);
+      if (!h) return;
+      populateRegionSelect();
+      document.getElementById('hiveModalTitle').textContent = 'Kovan Düzenle';
+      document.getElementById('hiveId').value = h.id;
+      document.getElementById('hiveName').value = h.name;
+      document.getElementById('hiveQueenStatus').value = h.queenStatus || 'var';
+      document.getElementById('hiveQueenYear').value = h.queenYear || '2026';
+      document.getElementById('hiveType').value = h.type || 'Langstroth';
+      document.getElementById('hiveStdFrames').value = h.stdFrames ?? 0;
+      document.getElementById('hiveKaraFrames').value = h.karaFrames ?? 0;
+      document.getElementById('hiveRegionSelect').value = h.regionId || '';
+      document.getElementById('hiveRegionName').value = h.regionName || '';
+      document.getElementById('hiveLat').value = h.lat ?? '';
+      document.getElementById('hiveLon').value = h.lon ?? '';
+      document.getElementById('hiveNote').value = h.note || '';
+      openModal('hiveModal');
+    };
+
+    window.deleteHive = function (id) {
+      if (!confirm('Bu kovanı silmek istiyor musunuz?')) return;
+      save(KEYS.hives, load(KEYS.hives, []).filter(h => h.id !== id));
+      renderAll();
+    };
+
+    window.shareHiveLocation = function (id) {
+      const h = load(KEYS.hives, []).find(x => x.id === id);
+      if (!h) return;
+      shareLocation(`${h.name} - ${h.regionName || 'Bölge'}`, h.lat, h.lon, h.weather);
+    };
+
+    window.refreshRegionWeather = async function (id) {
+      const regions = load(KEYS.regions, []);
+      const r = regions.find(x => x.id === id);
+      if (!r) return;
+      if (r.lat == null || r.lon == null) { alert('Önce bu bölgeye GPS koordinatı ekleyin.'); return; }
+      try {
+        r.weather = await fetchWeatherByCoords(r.lat, r.lon);
+        save(KEYS.regions, regions);
+        // Bölgeye bağlı kovanların hava bilgisini de güncelle
+        const hives = load(KEYS.hives, []);
+        let changed = false;
+        hives.forEach(h => {
+          if (h.regionId === r.id || (h.regionName && h.regionName === r.name)) {
+            h.weather = r.weather;
+            changed = true;
+          }
+        });
+        if (changed) save(KEYS.hives, hives);
+        renderAll();
+      } catch (e) {
+        alert('Hava durumu güncellenemedi (çevrim dışı olabilirsiniz): ' + e.message);
+      }
+    };
+
+    window.shareRegion = function (id) {
+      const r = load(KEYS.regions, []).find(x => x.id === id);
+      if (!r) return;
+      shareLocation(r.name, r.lat, r.lon, r.weather);
+    };
+
+    window.deleteRegion = function (id) {
+      if (!confirm('Bu bölgeyi silmek istiyor musunuz?')) return;
+      save(KEYS.regions, load(KEYS.regions, []).filter(r => r.id !== id));
+      renderAll();
+    };
+
+    window.deleteRecord = function (id) {
+      if (!confirm('Bu kaydı silmek istiyor musunuz?')) return;
+      save(KEYS.records, load(KEYS.records, []).filter(r => r.id !== id));
+      renderRecords();
+    };
+
+    // Event Wiring
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.close));
+    });
+
+    // Auth Tabs
+    document.querySelectorAll('#authTabs button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        hideAuthAlert();
+        document.querySelectorAll('#authTabs button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('forgotWrap').classList.add('hidden');
+        const mode = btn.dataset.auth;
+        document.getElementById('loginForm').classList.toggle('hidden', mode !== 'login');
+        document.getElementById('registerForm').classList.toggle('hidden', mode !== 'register');
+      });
+    });
+
+    // Login
+    document.getElementById('loginForm').addEventListener('submit', e => {
+      e.preventDefault();
+      hideAuthAlert();
+      const input = document.getElementById('loginUser').value.trim();
+      const pass = document.getElementById('loginPass').value;
+      const phoneGuess = normalizePhone(input);
+      const users = load(KEYS.users, []);
+      const user = users.find(u =>
+        (u.username.toLowerCase() === input.toLowerCase() || u.phone === phoneGuess) && u.password === pass
+      );
+      if (!user) {
+        showAuthAlert('Kullanıcı adı/telefon veya şifre hatalı.');
+        return;
+      }
+      logUserLogin(user);
+      enterApp(user);
+    });
+
+    // Register (Telefon zorunlu)
+    document.getElementById('registerForm').addEventListener('submit', e => {
+      e.preventDefault();
+      hideAuthAlert();
+      const name = document.getElementById('regName').value.trim();
+      const username = document.getElementById('regUser').value.trim();
+      const phoneRaw = document.getElementById('regPhone').value.trim();
+      const password = document.getElementById('regPass').value;
+
+      if (!isValidPhone(phoneRaw)) {
+        showAuthAlert('Lütfen geçerli bir telefon numarası girin (ör. 05XX XXX XX XX).');
+        return;
+      }
+      const phone = normalizePhone(phoneRaw);
+      const users = load(KEYS.users, []);
+      if (users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
+        showAuthAlert('Bu kullanıcı adı zaten kayıtlı.');
+        return;
+      }
+      if (users.some(u => u.phone === phone)) {
+        showAuthAlert('Bu telefon numarası zaten başka bir hesapta kayıtlı.');
+        return;
+      }
+
+      const newUser = {
+        id: uid('u'),
+        name,
+        username,
+        phone,
+        password,
+        role: 'user',
+        createdAt: new Date().toISOString(),
+        lastLoginAt: null
+      };
+      users.push(newUser);
+      save(KEYS.users, users);
+      logUserLogin(newUser);
+      enterApp(newUser);
+    });
+
+    // Forgot Password (Madde 5)
+    document.getElementById('openForgotBtn').addEventListener('click', () => {
+      hideAuthAlert();
+      document.getElementById('loginForm').classList.add('hidden');
+      document.getElementById('registerForm').classList.add('hidden');
+      document.getElementById('authTabs').classList.add('hidden');
+      document.getElementById('forgotWrap').classList.remove('hidden');
+      document.getElementById('forgotStep1').classList.remove('hidden');
+      document.getElementById('forgotStep2').classList.add('hidden');
+      pendingReset = null;
+    });
+
+    document.getElementById('backToLoginBtn').addEventListener('click', () => {
+      hideAuthAlert();
+      document.getElementById('forgotWrap').classList.add('hidden');
+      document.getElementById('authTabs').classList.remove('hidden');
+      document.getElementById('loginForm').classList.remove('hidden');
+    });
+
+    document.getElementById('forgotSendCodeBtn').addEventListener('click', () => {
+      hideAuthAlert();
+      const phoneRaw = document.getElementById('forgotPhone').value.trim();
+      if (!isValidPhone(phoneRaw)) {
+        showAuthAlert('Lütfen geçerli bir telefon numarası girin.');
+        return;
+      }
+      const phone = normalizePhone(phoneRaw);
+      const user = load(KEYS.users, []).find(u => u.phone === phone);
+      if (!user) {
+        showAuthAlert('Bu telefon numarasıyla kayıtlı kullanıcı bulunamadı.');
+        return;
+      }
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      pendingReset = { userId: user.id, code, phone };
+      document.getElementById('forgotCodeBanner').textContent =
+        `Çevrim dışı doğrulama kodu (${user.phone}): ${code} (Gerçek SMS servisi bağlandığında bu kod SMS olarak gönderilecektir.)`;
+      document.getElementById('forgotStep1').classList.add('hidden');
+      document.getElementById('forgotStep2').classList.remove('hidden');
+    });
+
+    document.getElementById('forgotResetBtn').addEventListener('click', () => {
+      hideAuthAlert();
+      if (!pendingReset) return;
+      const entered = document.getElementById('forgotCodeInput').value.trim();
+      const p1 = document.getElementById('forgotNewPass').value;
+      const p2 = document.getElementById('forgotNewPass2').value;
+      if (entered !== pendingReset.code) {
+        showAuthAlert('Doğrulama kodu hatalı.');
+        return;
+      }
+      if (p1.length < 4) {
+        showAuthAlert('Yeni şifre en az 4 karakter olmalıdır.');
+        return;
+      }
+      if (p1 !== p2) {
+        showAuthAlert('Şifreler birbiriyle eşleşmiyor.');
+        return;
+      }
+      const users = load(KEYS.users, []);
+      const idx = users.findIndex(u => u.id === pendingReset.userId);
+      if (idx >= 0) {
+        users[idx].password = p1;
+        save(KEYS.users, users);
+      }
+      pendingReset = null;
+      document.getElementById('forgotWrap').classList.add('hidden');
+      document.getElementById('authTabs').classList.remove('hidden');
+      document.getElementById('loginForm').classList.remove('hidden');
+      showAuthAlert('Şifreniz başarıyla güncellendi. Yeni şifrenizle giriş yapabilirsiniz.', 'ok');
+    });
+
+    // Main Nav
+    document.querySelectorAll('#mainNav button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#mainNav button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const tab = btn.dataset.tab;
+        ['hives', 'regions', 'records', 'users', 'backup'].forEach(t => {
+          document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+        });
+        if (tab === 'users') renderUsers();
+      });
+    });
+
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+    });
+    document.getElementById('logoutBtn').addEventListener('click', logout);
+
+    // Hives Search / Filter / New
+    document.getElementById('hiveSearch').addEventListener('input', renderHives);
+    document.getElementById('hiveFilter').addEventListener('change', renderHives);
+    document.getElementById('newHiveBtn').addEventListener('click', () => {
+      const hives = load(KEYS.hives, []);
+      if (hives.length >= 100) { alert('Maksimum 100 kovan limitine ulaşıldı.'); return; }
+      populateRegionSelect();
+      document.getElementById('hiveForm').reset();
+      document.getElementById('hiveId').value = '';
+      document.getElementById('hiveModalTitle').textContent = 'Kovan Ekle';
+      document.getElementById('hiveStdFrames').value = 0;
+      document.getElementById('hiveKaraFrames').value = 0;
+      openModal('hiveModal');
+    });
+
+    document.getElementById('hiveRegionSelect').addEventListener('change', e => {
+      const r = load(KEYS.regions, []).find(x => x.id === e.target.value);
+      if (r) {
+        document.getElementById('hiveRegionName').value = r.name;
+        document.getElementById('hiveLat').value = r.lat ?? '';
+        document.getElementById('hiveLon').value = r.lon ?? '';
+      }
+    });
+
+    document.getElementById('hiveGpsBtn').addEventListener('click', async () => {
+      try {
+        const pos = await getGPS();
+        document.getElementById('hiveLat').value = pos.lat;
+        document.getElementById('hiveLon').value = pos.lon;
+      } catch (e) { alert(e.message); }
+    });
+
+    let tempHiveWeather = null;
+    document.getElementById('hiveFetchWeatherBtn').addEventListener('click', async () => {
+      const lat = parseFloat(document.getElementById('hiveLat').value);
+      const lon = parseFloat(document.getElementById('hiveLon').value);
+      if (Number.isNaN(lat) || Number.isNaN(lon)) { alert('Önce konum (enlem/boylam) girin veya GPS alın.'); return; }
+      try {
+        tempHiveWeather = await fetchWeatherByCoords(lat, lon);
+        alert(`Hava durumu alındı: ${tempHiveWeather.temp}°C, Nem %${tempHiveWeather.humidity}, Yağış ${tempHiveWeather.precipitation ?? 0} mm`);
+      } catch (e) { alert(e.message); }
+    });
+
+    document.getElementById('hiveForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const id = document.getElementById('hiveId').value;
+      const hives = load(KEYS.hives, []);
+      const latVal = document.getElementById('hiveLat').value;
+      const lonVal = document.getElementById('hiveLon').value;
+      const regionId = document.getElementById('hiveRegionSelect').value;
+      const region = load(KEYS.regions, []).find(r => r.id === regionId);
+
+      const data = {
+        id: id || uid('h'),
+        name: document.getElementById('hiveName').value.trim(),
+        queenStatus: document.getElementById('hiveQueenStatus').value,
+        queenYear: document.getElementById('hiveQueenYear').value,
+        type: document.getElementById('hiveType').value,
+        stdFrames: Number(document.getElementById('hiveStdFrames').value || 0),
+        karaFrames: Number(document.getElementById('hiveKaraFrames').value || 0),
+        regionId: regionId || null,
+        regionName: document.getElementById('hiveRegionName').value.trim() || region?.name || '',
+        lat: latVal !== '' ? Number(latVal) : null,
+        lon: lonVal !== '' ? Number(lonVal) : null,
+        weather: tempHiveWeather || region?.weather || (id ? hives.find(x => x.id === id)?.weather : null),
+        note: document.getElementById('hiveNote').value.trim(),
+        updatedAt: new Date().toISOString()
+      };
+
+      const idx = hives.findIndex(x => x.id === data.id);
+      if (idx >= 0) hives[idx] = data;
+      else hives.unshift(data);
+      save(KEYS.hives, hives);
+      tempHiveWeather = null;
+      closeModal('hiveModal');
+      renderAll();
+    });
+
+    // Regions
+    document.getElementById('newRegionBtn').addEventListener('click', () => {
+      document.getElementById('regionForm').reset();
+      openModal('regionModal');
+    });
+    document.getElementById('regionGpsBtn').addEventListener('click', async () => {
+      try {
+        const pos = await getGPS();
+        document.getElementById('regLat').value = pos.lat;
+        document.getElementById('regLon').value = pos.lon;
+      } catch (e) { alert(e.message); }
+    });
+    document.getElementById('regionForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const name = document.getElementById('regLocationName').value.trim();
+      const latVal = document.getElementById('regLat').value;
+      const lonVal = document.getElementById('regLon').value;
+      const lat = latVal !== '' ? Number(latVal) : null;
+      const lon = lonVal !== '' ? Number(lonVal) : null;
+      let weather = null;
+      if (lat != null && lon != null) {
+        try { weather = await fetchWeatherByCoords(lat, lon); } catch {}
+      }
+      const regions = load(KEYS.regions, []);
+      regions.unshift({ id: uid('reg'), name, lat, lon, weather, createdAt: new Date().toISOString() });
+      save(KEYS.regions, regions);
+      closeModal('regionModal');
+      renderAll();
+    });
+
+    document.getElementById('refreshAllWeatherBtn').addEventListener('click', async () => {
+      const regions = load(KEYS.regions, []);
+      let ok = 0;
+      for (const r of regions) {
+        if (r.lat != null && r.lon != null) {
+          try { r.weather = await fetchWeatherByCoords(r.lat, r.lon); ok++; } catch {}
+        }
+      }
+      save(KEYS.regions, regions);
+      renderAll();
+      alert(`${ok} bölgenin hava durumu güncellendi.`);
+    });
+
+    // Records
+    document.getElementById('newRecordBtn').addEventListener('click', () => {
+      const hives = load(KEYS.hives, []);
+      if (!hives.length) { alert('Önce en az bir kovan ekleyin.'); return; }
+      document.getElementById('recordForm').reset();
+      document.getElementById('recDate').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('recHiveId').innerHTML = hives.map(h => `<option value="${h.id}">${esc(h.name)}</option>`).join('');
+      openModal('recordModal');
+    });
+
+    document.getElementById('recordForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const hiveId = document.getElementById('recHiveId').value;
+      const stdVal = document.getElementById('recStdFrames').value;
+      const karaVal = document.getElementById('recKaraFrames').value;
+      const tempVal = document.getElementById('recTemp').value;
+      const humVal = document.getElementById('recHum').value;
+
+      const rec = {
+        id: uid('rec'),
+        date: document.getElementById('recDate').value,
+        hiveId,
+        type: document.getElementById('recType').value,
+        stdFrames: stdVal !== '' ? Number(stdVal) : null,
+        karaFrames: karaVal !== '' ? Number(karaVal) : null,
+        temp: tempVal !== '' ? Number(tempVal) : null,
+        hum: humVal !== '' ? Number(humVal) : null,
+        note: document.getElementById('recNote').value.trim()
+      };
+      const records = load(KEYS.records, []);
+      records.unshift(rec);
+      save(KEYS.records, records);
+
+      // Denetimde petek girildiyse kovanın güncel petek sayısını güncelle
+      if (rec.stdFrames != null || rec.karaFrames != null) {
+        const hives = load(KEYS.hives, []);
+        const h = hives.find(x => x.id === hiveId);
+        if (h) {
+          if (rec.stdFrames != null) h.stdFrames = rec.stdFrames;
+          if (rec.karaFrames != null) h.karaFrames = rec.karaFrames;
+          save(KEYS.hives, hives);
+        }
+      }
+      closeModal('recordModal');
+      renderAll();
+    });
+
+    // Users Search & CSV
+    document.getElementById('userSearch').addEventListener('input', renderUsers);
+    document.getElementById('exportUsersCsvBtn').addEventListener('click', () => {
+      const users = load(KEYS.users, []);
+      const lines = [
+        csvRow(['Ad Soyad', 'Kullanıcı Adı', 'Telefon', 'Rol', 'Kayıt Tarihi', 'Son Giriş']),
+        ...users.map(u => csvRow([u.name, u.username, u.phone, u.role, fmtDateTime(u.createdAt), fmtDateTime(u.lastLoginAt)]))
+      ];
+      downloadFile('isaxari-kullanicilar.csv', '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8');
+    });
+
+    // Backup & Exports
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        users: load(KEYS.users, []),
+        logs: load(KEYS.logs, []),
+        hives: load(KEYS.hives, []),
+        regions: load(KEYS.regions, []),
+        records: load(KEYS.records, [])
+      };
+      downloadFile('isaxari-yedek.json', JSON.stringify(payload, null, 2), 'application/json');
+    });
+
+    document.getElementById('importJsonInput').addEventListener('change', async e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (Array.isArray(parsed.users)) save(KEYS.users, parsed.users);
+        if (Array.isArray(parsed.logs)) save(KEYS.logs, parsed.logs);
+        if (Array.isArray(parsed.hives)) save(KEYS.hives, parsed.hives);
+        if (Array.isArray(parsed.regions)) save(KEYS.regions, parsed.regions);
+        if (Array.isArray(parsed.records)) save(KEYS.records, parsed.records);
+        alert('Yedek başarıyla yüklendi.');
+        renderAll();
+      } catch {
+        alert('Geçersiz JSON yedek dosyası.');
+      }
+      e.target.value = '';
+    });
+
+    document.getElementById('exportHivesCsvBtn').addEventListener('click', () => {
+      const hives = load(KEYS.hives, []);
+      const lines = [
+        csvRow(['Kovan', 'Ana Arı', 'Ana Yılı', 'Tip', 'Standart Petek', 'Kara Kovan Petek', 'Bölge', 'Enlem', 'Boylam', 'Not']),
+        ...hives.map(h => csvRow([
+          h.name, h.queenStatus === 'yok' ? 'YOK' : 'VAR', h.queenYear, h.type,
+          h.stdFrames, h.karaFrames, h.regionName, h.lat, h.lon, h.note
+        ]))
+      ];
+      downloadFile('isaxari-kovanlar.csv', '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8');
+    });
+
+    document.getElementById('exportRecordsCsvBtn').addEventListener('click', () => {
+      const records = load(KEYS.records, []);
+      const hives = load(KEYS.hives, []);
+      const hMap = Object.fromEntries(hives.map(h => [h.id, h.name]));
+      const lines = [
+        csvRow(['Tarih', 'Kovan', 'Tür', 'Standart Petek', 'Kara Kovan Petek', 'Sıcaklık', 'Nem', 'Not']),
+        ...records.map(r => csvRow([
+          r.date, hMap[r.hiveId] || '', r.type, r.stdFrames, r.karaFrames, r.temp, r.hum, r.note
+        ]))
+      ];
+      downloadFile('isaxari-kayitlar.csv', '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8');
+    });
+
+    // Init
+    ensureSeed();
+    applyTheme(localStorage.getItem(KEYS.theme) || 'light');
+    const savedSession = load(KEYS.session, null);
+    if (savedSession) {
+      const u = load(KEYS.users, []).find(x => x.id === savedSession);
+      if (u) enterApp(u);
+    }
+  </script>
 </body>
 </html>
