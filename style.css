@@ -1,12 +1,12 @@
 :root {
-  --bg: #f4f6f2;
+  --bg: #FFFDF5;
   --surface: #ffffff;
   --sidebar: #164428;
   --sidebar-hover: #1f5a36;
   --sidebar-active: #276e42;
   --primary: #1a5c34;
   --primary-hover: #144928;
-  --amber: #f5b700;
+  --amber: #F59E0B;  --forest: #14532D;
   --text: #1b241e;
   --muted: #5c6b61;
   --border: #dfe5df;
