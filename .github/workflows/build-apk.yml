@@ -38,7 +38,7 @@ jobs:
           if [ ! -f "package.json" ]; then
             npm init -y
           fi
-          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/local-notifications @capacitor-mlkit/barcode-scanning
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/local-notifications@7 @capacitor-mlkit/barcode-scanning@7
 
       - name: Android projesini oluştur (yoksa)
         run: |
