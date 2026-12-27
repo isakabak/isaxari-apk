@@ -461,7 +461,7 @@
 
     .muted { color: var(--muted); font-size: 12px; }
     .actions-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
-  </style>
+      /* İsaxArı Sıcak Krem + Orman Yeşili Petek Dokusu + Bal-Kehribar Tema */    :root {      --bg: #FFFDF5;      --accent: #F59E0B;      --accent-hover: #D97706;      --honey: #F59E0B;      --forest: #14532D;    }    [data-theme="dark"] {      --bg: #0f1412;      --surface: #18211d;      --surface-2: #222e28;      --border: #2e3f37;      --accent: #F59E0B;      --accent-hover: #D97706;    }    .topbar {      background-color: #14532D;      background-image: radial-gradient(circle at 25% 25%, rgba(245, 158, 11, 0.16) 2px, transparent 2px),                        radial-gradient(circle at 75% 75%, rgba(245, 158, 11, 0.14) 2px, transparent 2px);      background-size: 28px 28px;      color: #ffffff;      border-bottom: 3px solid #F59E0B;    }    .topbar .muted {      color: rgba(255, 253, 245, 0.85);    }    .topbar .brand-badge {      background: #F59E0B;      color: #14532D;      font-weight: 800;    }    .topbar .btn-secondary {      background: rgba(255, 255, 255, 0.14);      color: #ffffff;      border-color: rgba(255, 255, 255, 0.35);    }    [data-theme="dark"] .topbar {      background-color: #0e3a20;      border-bottom-color: #F59E0B;    }    .btn-primary {      background: #F59E0B;      color: #14532D;      border-color: #D97706;      font-weight: 700;    }    .btn-primary:hover {      background: #D97706;      color: #ffffff;    }    .nav button.active {      background: #14532D;      border-color: #F59E0B;      color: #FFFDF5;    }    .strength-wrap {      margin-top: 2px;      display: flex;      flex-direction: column;      gap: 4px;    }    .strength-label {      display: flex;      justify-content: space-between;      font-size: 11px;      font-weight: 700;      color: var(--muted);    }    .strength-track {      width: 100%;      height: 8px;      background: var(--surface-2);      border-radius: 999px;      overflow: hidden;      border: 1px solid var(--border);    }    .strength-fill {      height: 100%;      border-radius: 999px;      transition: width 0.25s ease;    }    .hive-card.queenless .strength-label {      color: rgba(255, 255, 255, 0.92) !important;    }    .hive-card.queenless .strength-track {      background: rgba(0, 0, 0, 0.28) !important;      border-color: rgba(255, 255, 255, 0.35) !important;    }    .diagram-card {      margin-top: 16px;    }    .diagram-img {      width: 100%;      max-width: 560px;      display: block;      margin: 0 auto 12px;      border-radius: 12px;      border: 2px solid var(--border);      background: #FFFDF5;    }    .diagram-tags {      display: flex;      flex-wrap: wrap;      justify-content: center;      gap: 8px;    }    .diagram-tag {      background: var(--accent-soft);      color: var(--text);      border: 1px solid #F59E0B;      border-radius: 999px;      padding: 5px 12px;      font-size: 12px;      font-weight: 700;    }  </style>
 </head>
 <body>
 
@@ -601,7 +601,7 @@
               <button type="button" class="btn btn-secondary btn-sm" id="scanQrBtn">📷 QR Okut</button> <button class="btn btn-primary btn-sm" id="newHiveBtn">+ Kovan Ekle</button>
             </div>
           </div>
-          <div class="hive-grid" id="hiveGrid"></div>
+          <div class="hive-grid" id="hiveGrid"></div>          <div class="panel diagram-card">            <div class="panel-header">              <div class="panel-title">Arı &amp; Petek Şeması</div>            </div>            <img src="watermarked_img_4129047744405664944.jpg" alt="Arı ve Petek Şeması" class="diagram-img" />            <div class="diagram-tags">              <span class="diagram-tag">Baş/Anten</span>              <span class="diagram-tag">Bileşik Göz</span>              <span class="diagram-tag">Göğüs/Kanatlar</span>              <span class="diagram-tag">Polen Sepeti</span>              <span class="diagram-tag">Karın</span>              <span class="diagram-tag">Bal/Yavru Gözü</span>            </div>          </div>
         </div>
       </section>
 
@@ -1173,7 +1173,7 @@
             <div class="badges">
               <span class="badge-soft">Standart Petek: <strong>${std}</strong></span>
               <span class="badge-soft">Kara Kovan Petek: <strong>${kara}</strong></span>
-              <span class="badge-soft">Toplam: <strong>${std + kara}</strong></span>
+              <span class="badge-soft">Toplam: <strong>${std + kara}</strong></span>              <div class="strength-wrap" style="width:100%;margin-top:6px;">                <div class="strength-label">                  <span>Petek Doluluk / Güç</span>                  <span>${std + kara}/20 (${(std + kara) >= 12 ? 'Güçlü' : ((std + kara) >= 6 ? 'Orta' : 'Zayıf')})</span>                </div>                <div class="strength-track">                  <div class="strength-fill" style="width:${Math.min(100, Math.round(((std + kara) / 20) * 100))}%;background:${isQueenless ? '#ffffff' : ((std + kara) >= 12 ? '#16a34a' : ((std + kara) >= 6 ? '#f59e0b' : '#ef4444'))};"></div>                </div>              </div>
             </div>
 
             ${w ? `
