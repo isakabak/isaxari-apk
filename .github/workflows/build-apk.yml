@@ -38,13 +38,39 @@ jobs:
           if [ ! -f "package.json" ]; then
             npm init -y
           fi
-          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/local-notifications @capacitor-mlkit/barcode-scanning
 
       - name: Android projesini oluştur (yoksa)
         run: |
           if [ ! -d "android" ]; then
             npx cap add android
           fi
+
+      - name: AndroidManifest izinlerini ve ML Kit meta-data ekle
+        run: |
+          python3 - << 'EOF'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          txt = p.read_text(encoding="utf-8")
+
+          perms = [
+              'android.permission.CAMERA',
+              'android.permission.POST_NOTIFICATIONS',
+              'android.permission.SCHEDULE_EXACT_ALARM',
+              'android.permission.RECEIVE_BOOT_COMPLETED',
+              'android.permission.VIBRATE',
+          ]
+          for perm in perms:
+              tag = f'<uses-permission android:name="{perm}" />'
+              if perm not in txt:
+                  txt = txt.replace('</manifest>', f'    {tag}\n</manifest>')
+
+          meta = '<meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />'
+          if 'com.google.mlkit.vision.DEPENDENCIES' not in txt:
+              txt = txt.replace('</application>', f'        {meta}\n    </application>')
+
+          p.write_text(txt, encoding="utf-8")
+          EOF
 
       - name: Capacitor Android senkronize et
         run: npx cap sync android
