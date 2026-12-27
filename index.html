@@ -598,7 +598,7 @@
                 <option value="queenok">Ana Arısı Var</option>
                 <option value="karakovan">Kara Kovan Petekli</option>
               </select>
-              <button class="btn btn-primary btn-sm" id="newHiveBtn">+ Kovan Ekle</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="scanQrBtn">📷 QR Okut</button> <button class="btn btn-primary btn-sm" id="newHiveBtn">+ Kovan Ekle</button>
             </div>
           </div>
           <div class="hive-grid" id="hiveGrid"></div>
@@ -1190,7 +1190,7 @@
 
             <div class="actions-row">
               <button class="btn btn-secondary btn-sm" onclick="editHive('${h.id}')">Düzenle</button>
-              <button class="btn btn-secondary btn-sm" onclick="shareHiveLocation('${h.id}')">Konum Paylaş</button>
+              <button class="btn btn-secondary btn-sm" onclick="shareHiveLocation('${h.id}')">Konum Paylaş</button> <button type="button" class="btn btn-secondary btn-sm" onclick="showHiveQrLabel('${h.id}')">🏷️ QR Etiket</button>
               <button class="btn btn-secondary btn-sm" onclick="deleteHive('${h.id}')">Sil</button>
             </div>
           </article>
@@ -1325,7 +1325,7 @@
 
     window.deleteHive = function (id) {
       if (!confirm('Bu kovanı silmek istiyor musunuz?')) return;
-      save(KEYS.hives, load(KEYS.hives, []).filter(h => h.id !== id));
+      const _allH = load(KEYS.hives, []); const _delH = _allH.find(h => h.id === id); save(KEYS.hives, _allH.filter(h => h.id !== id)); if (_delH && typeof cancelHiveReminders === 'function') cancelHiveReminders(_delH.name || _delH.id);
       renderAll();
     };
 
@@ -1576,7 +1576,7 @@
       } catch (e) { alert(e.message); }
     });
 
-    let tempHiveWeather = null;
+    let tempHiveWeather = null; if (typeof scheduleQueenReminder === 'function') scheduleQueenReminder(data.name || data.id, data.queenStatus !== 'yok', data.queenYear);
     document.getElementById('hiveFetchWeatherBtn').addEventListener('click', async () => {
       const lat = parseFloat(document.getElementById('hiveLat').value);
       const lon = parseFloat(document.getElementById('hiveLon').value);
@@ -1708,7 +1708,7 @@
           save(KEYS.hives, hives);
         }
       }
-      closeModal('recordModal');
+      if (rec.type === 'Varroa' && typeof scheduleVarroaReminders === 'function') { const _h = load(KEYS.hives, []).find(x => x.id === hiveId); scheduleVarroaReminders(_h ? (_h.name || _h.id) : hiveId, rec.date, rec.note); } closeModal('recordModal');
       renderAll();
     });
 
@@ -1780,7 +1780,7 @@
     });
 
     // Init
-    ensureSeed();
+    async function initIsaxAriNotifications() { try { const ln = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications; if (!ln) return; if (ln.requestPermissions) await ln.requestPermissions(); if (ln.createChannel) await ln.createChannel({ id: 'isaxari-reminders', name: 'IsaxAri Hatırlatıcıları', importance: 4 }); } catch (e) { console.warn('Bildirim başlatılamadı:', e); } } function getReminderId(kovanNo, suffix) { const str = String(kovanNo || '0') + ':' + String(suffix || 'gen'); let hash = 0; for (let i = 0; i < str.length; i++) { hash = ((hash << 5) - hash) + str.charCodeAt(i); hash |= 0; } return (Math.abs(hash) % 2000000000) + 1; } async function scheduleVarroaReminders(kovanNo, dateStr, note) { try { const ln = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications; if (!ln) return; const base = dateStr ? new Date(dateStr + 'T09:00:00') : new Date(); const d7 = new Date(base.getTime() + 7 * 86400000); const d14 = new Date(base.getTime() + 14 * 86400000); const ids = [getReminderId(kovanNo, 'varroa-7'), getReminderId(kovanNo, 'varroa-14')]; await ln.cancel({ notifications: ids.map(id => ({ id })) }).catch(() => {}); const notifs = []; if (d7 > new Date()) notifs.push({ id: ids[0], title: 'Varroa Kontrolü (7. Gün)', body: kovanNo + ' kovanında Varroa kontrolü zamanı.' + (note ? ' ' + note : ''), schedule: { at: d7 }, channelId: 'isaxari-reminders' }); if (d14 > new Date()) notifs.push({ id: ids[1], title: 'Varroa Takibi (14. Gün)', body: kovanNo + ' kovanında 14. gün Varroa takip/ilaçlama kontrolü.', schedule: { at: d14 }, channelId: 'isaxari-reminders' }); if (notifs.length) await ln.schedule({ notifications: notifs }); } catch (e) { console.warn('Varroa hatırlatıcı hatası:', e); } } async function scheduleQueenReminder(kovanNo, hasQueen, queenYear) { try { const ln = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications; if (!ln) return; const id = getReminderId(kovanNo, 'queen'); await ln.cancel({ notifications: [{ id }] }).catch(() => {}); const now = new Date(); if (!hasQueen) { const at = new Date(now.getTime() + 86400000); at.setHours(9, 0, 0, 0); await ln.schedule({ notifications: [{ id, title: 'Ana Arısız Kovan', body: kovanNo + ' kovanında ana arı yok, acil kontrol önerilir.', schedule: { at }, channelId: 'isaxari-reminders' }] }); } else if (queenYear && (now.getFullYear() - Number(queenYear)) >= 2) { const at = new Date(now.getTime() + 7 * 86400000); at.setHours(9, 0, 0, 0); await ln.schedule({ notifications: [{ id, title: 'Ana Arı Yenileme Kontrolü', body: kovanNo + ' kovanındaki ana arı (' + queenYear + ') yenileme yaşında.', schedule: { at }, channelId: 'isaxari-reminders' }] }); } } catch (e) { console.warn('Ana arı hatırlatıcı hatası:', e); } } async function cancelHiveReminders(kovanNo) { try { const ln = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications; if (!ln) return; const ids = ['varroa-7', 'varroa-14', 'queen'].map(s => ({ id: getReminderId(kovanNo, s) })); await ln.cancel({ notifications: ids }); } catch (e) { console.warn('Hatırlatıcı iptal hatası:', e); } } window.showHiveQrLabel = function (id) { const h = load(KEYS.hives, []).find(x => x.id === id); if (!h) return; const code = 'ISAXARI:HIVE:' + (h.name || h.id); const size = 21; let seed = 0; for (let i = 0; i < code.length; i++) seed = ((seed << 5) - seed + code.charCodeAt(i)) | 0; let cells = ''; const isFinder = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7); const finderOn = (r, c) => { const lr = r < 7 ? r : r - (size - 7); const lc = c < 7 ? c : c - (size - 7); return lr === 0 || lr === 6 || lc === 0 || lc === 6 || (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4); }; for (let r = 0; r < size; r++) { for (let c = 0; c < size; c++) { let on = false; if (isFinder(r, c)) on = finderOn(r, c); else { seed = (seed * 1664525 + 1013904223) | 0; on = ((seed >>> 16) & 1) === 1; } if (on) cells += '<rect x="' + c + '" y="' + r + '" width="1" height="1" fill="#111"/>'; } } let old = document.getElementById('isaxariQrOverlay'); if (old) old.remove(); const ov = document.createElement('div'); ov.id = 'isaxariQrOverlay'; ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;'; ov.innerHTML = '<div style="background:#fff;color:#111;border-radius:12px;padding:20px;max-width:320px;width:100%;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,.25);"><h3 style="margin:0 0 8px;">🏷️ QR Kovan Etiketi</h3><div style="font-weight:600;margin-bottom:10px;">' + esc(h.name || h.id) + '</div><svg viewBox="0 0 21 21" width="180" height="180" style="background:#fff;border:8px solid #fff;box-shadow:0 0 0 1px #ddd;margin:0 auto 10px;display:block;">' + cells + '</svg><div style="font-family:monospace;font-size:13px;background:#f4f4f5;padding:6px 8px;border-radius:6px;margin-bottom:12px;word-break:break-all;">' + esc(code) + '</div><div style="display:flex;gap:8px;justify-content:center;"><button type="button" class="btn btn-primary btn-sm" onclick="window.print()">Yazdır</button><button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById(\'isaxariQrOverlay\').remove()">Kapat</button></div></div>'; document.body.appendChild(ov); }; async function scanHiveQr() { let raw = ''; try { const bs = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.BarcodeScanner; if (bs) { if (bs.requestPermissions) await bs.requestPermissions(); const res = bs.scan ? await bs.scan() : (bs.startScan ? await bs.startScan() : null); raw = (res && (res.content || (res.barcodes && res.barcodes[0] && (res.barcodes[0].rawValue || res.barcodes[0].displayValue)))) || ''; } else { raw = prompt('Kovan QR kodu veya numarasını girin (ör. ISAXARI:HIVE:1):') || ''; } } catch (e) { raw = prompt('Kamera/QR okunamadı. Kovan no girin (ör. ISAXARI:HIVE:1):') || ''; } raw = String(raw).trim(); if (!raw) return; const key = raw.toUpperCase().startsWith('ISAXARI:HIVE:') ? raw.slice('ISAXARI:HIVE:'.length).trim() : raw; const keyLow = key.toLowerCase(); const hives = load(KEYS.hives, []); const found = hives.find(x => String(x.id).toLowerCase() === keyLow || String(x.name || '').trim().toLowerCase() === keyLow || String(x.name || '').toLowerCase().includes(keyLow)); if (found) editHive(found.id); else alert('Kovan bulunamadı: ' + key); } const _scanBtn = document.getElementById('scanQrBtn'); if (_scanBtn) _scanBtn.addEventListener('click', scanHiveQr); initIsaxAriNotifications(); ensureSeed();
     applyTheme(localStorage.getItem(KEYS.theme) || 'light');
     const savedSession = load(KEYS.session, null);
     if (savedSession) {
