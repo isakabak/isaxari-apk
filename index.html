@@ -658,14 +658,20 @@
               <div class="panel-title">🇹🇷 Tüm Türkiye Hızlı Bölge & Hava Durumu Ekle</div>
               <span class="badge-soft badge-ok">81 İl · Canlı Open-Meteo</span>
             </div>
-            <div class="grid-3" style="margin-bottom:10px;">
+            <div class="grid-2" style="margin-bottom:10px;">
               <div class="field" style="margin-bottom:0;">
                 <label>Şehir (İl) *</label>
                 <select id="trCitySelect"></select>
               </div>
               <div class="field" style="margin-bottom:0;">
-                <label>İlçe / Yayla / Bölge</label>
-                <input type="text" id="trDistrictInput" placeholder="ör. Gülnar, Kaş, Bor..." />
+                <label>İlçe (İle Göre Otomatik)</label>
+                <select id="trDistrictSelect"></select>
+              </div>
+            </div>
+            <div class="grid-2" style="margin-bottom:10px;">
+              <div class="field" style="margin-bottom:0;">
+                <label>Yayla / Bölge Adı (Elle Yaz)</label>
+                <input type="text" id="trPlateauInput" placeholder="ör. Bolyaran, Duruhan Yaylası..." />
               </div>
               <div class="field" style="margin-bottom:0;display:flex;align-items:flex-end;gap:6px;">
                 <button type="button" class="btn btn-secondary btn-sm" id="trPreviewWeatherBtn" style="flex:1;">Hava Gör</button>
@@ -2036,6 +2042,57 @@
       const sel = document.getElementById('trCitySelect');
       if (!sel) return;
       sel.innerHTML = TR_CITIES.map(c => `<option value="${esc(c.n)}"${c.n === 'Mersin' ? ' selected' : ''}>${esc(c.n)}</option>`).join('');
+      sel.addEventListener('change', () => populateTrDistricts(sel.value));
+      populateTrDistricts(sel.value);
+    }
+    const TR_DISTRICTS = {
+      'Mersin': ['Merkez', 'Akdeniz', 'Anamur', 'Aydıncık', 'Bozyazı', 'Çamlıyayla', 'Erdemli', 'Gülnar', 'Mezitli', 'Mut', 'Silifke', 'Tarsus', 'Toroslar', 'Yenişehir'],
+      'Adana': ['Merkez', 'Aladağ', 'Ceyhan', 'Çukurova', 'Feke', 'İmamoğlu', 'Karaisalı', 'Karataş', 'Kozan', 'Pozantı', 'Saimbeyli', 'Sarıçam', 'Seyhan', 'Tufanbeyli', 'Yumurtalık', 'Yüreğir'],
+      'Antalya': ['Merkez', 'Akseki', 'Aksu', 'Alanya', 'Demre', 'Döşemealtı', 'Elmalı', 'Finike', 'Gazipaşa', 'Gündoğmuş', 'İbradı', 'Kaş', 'Kemer', 'Kepez', 'Konyaaltı', 'Korkuteli', 'Kumluca', 'Manavgat', 'Muratpaşa', 'Serik'],
+      'Karaman': ['Merkez', 'Ayrancı', 'Başyayla', 'Ermenek', 'Kazımkarabekir', 'Sarıveliler'],
+      'Konya': ['Merkez', 'Akşehir', 'Beyşehir', 'Bozkır', 'Cihanbeyli', 'Çumra', 'Ereğli', 'Hadim', 'Ilgın', 'Karapınar', 'Kulu', 'Meram', 'Sarayönü', 'Selçuklu', 'Seydişehir', 'Taşkent'],
+      'Muğla': ['Merkez', 'Bodrum', 'Dalaman', 'Datça', 'Fethiye', 'Kavaklıdere', 'Köyceğiz', 'Marmaris', 'Menteşe', 'Milas', 'Ortaca', 'Seydikemer', 'Ula', 'Yatağan'],
+      'Aydın': ['Merkez', 'Bozdoğan', 'Çine', 'Didim', 'Efeler', 'Germencik', 'İncirliova', 'Karacasu', 'Koçarlı', 'Kuşadası', 'Nazilli', 'Söke', 'Sultanhisar'],
+      'İzmir': ['Merkez', 'Aliağa', 'Balçova', 'Bayındır', 'Bergama', 'Bornova', 'Buca', 'Çeşme', 'Çiğli', 'Dikili', 'Foça', 'Karabağlar', 'Karşıyaka', 'Kemalpaşa', 'Konak', 'Menderes', 'Menemen', 'Ödemiş', 'Seferihisar', 'Selçuk', 'Tire', 'Torbalı', 'Urla'],
+      'Ankara': ['Merkez', 'Altındağ', 'Ayaş', 'Beypazarı', 'Çankaya', 'Çubuk', 'Elmadağ', 'Etimesgut', 'Gölbaşı', 'Haymana', 'Kahramankazan', 'Keçiören', 'Kızılcahamam', 'Mamak', 'Nallıhan', 'Polatlı', 'Pursaklar', 'Sincan', 'Yenimahalle'],
+      'İstanbul': ['Merkez', 'Arnavutköy', 'Ataşehir', 'Avcılar', 'Bağcılar', 'Bahçelievler', 'Bakırköy', 'Başakşehir', 'Beşiktaş', 'Beykoz', 'Beylikdüzü', 'Beyoğlu', 'Büyükçekmece', 'Çatalca', 'Çekmeköy', 'Esenler', 'Esenyurt', 'Eyüpsultan', 'Fatih', 'Kadıköy', 'Kartal', 'Küçükçekmece', 'Maltepe', 'Pendik', 'Sarıyer', 'Silivri', 'Şile', 'Şişli', 'Tuzla', 'Ümraniye', 'Üsküdar', 'Zeytinburnu'],
+      'Bursa': ['Merkez', 'Gemlik', 'Gürsu', 'İnegöl', 'İznik', 'Karacabey', 'Kestel', 'Mudanya', 'Mustafakemalpaşa', 'Nilüfer', 'Orhangazi', 'Osmangazi', 'Yenişehir', 'Yıldırım'],
+      'Hatay': ['Merkez', 'Altınözü', 'Antakya', 'Arsuz', 'Belen', 'Defne', 'Dörtyol', 'Erzin', 'Hassa', 'İskenderun', 'Kırıkhan', 'Payas', 'Reyhanlı', 'Samandağ', 'Yayladağı'],
+      'Osmaniye': ['Merkez', 'Bahçe', 'Düziçi', 'Hasanbeyli', 'Kadirli', 'Sumbas', 'Toprakkale'],
+      'Kahramanmaraş': ['Merkez', 'Afşin', 'Andırın', 'Çağlayancerit', 'Dulkadiroğlu', 'Elbistan', 'Göksun', 'Onikişubat', 'Pazarcık', 'Türkoğlu'],
+      'Isparta': ['Merkez', 'Aksu', 'Atabey', 'Eğirdir', 'Gelendost', 'Keçiborlu', 'Senirkent', 'Sütçüler', 'Şarkikaraağaç', 'Uluborlu', 'Yalvaç'],
+      'Burdur': ['Merkez', 'Ağlasun', 'Bucak', 'Gölhisar', 'Karamanlı', 'Tefenni', 'Yeşilova'],
+      'Niğde': ['Merkez', 'Altunhisar', 'Bor', 'Çamardı', 'Çiftlik', 'Ulukışla'],
+      'Kayseri': ['Merkez', 'Bünyan', 'Develi', 'İncesu', 'Kocasinan', 'Melikgazi', 'Pınarbaşı', 'Sarıoğlan', 'Talas', 'Tomarza', 'Yahyalı', 'Yeşilhisar'],
+      'Sivas': ['Merkez', 'Divriği', 'Gemerek', 'Gürün', 'Hafik', 'İmranlı', 'Kangal', 'Koyulhisar', 'Suşehri', 'Şarkışla', 'Yıldızeli', 'Zara'],
+      'Erzurum': ['Merkez', 'Aşkale', 'Aziziye', 'Hınıs', 'Horasan', 'İspir', 'Oltu', 'Palandöken', 'Pasinler', 'Şenkaya', 'Tortum', 'Yakutiye'],
+      'Kars': ['Merkez', 'Akyaka', 'Arpaçay', 'Digor', 'Kağızman', 'Sarıkamış', 'Selim', 'Susuz'],
+      'Ordu': ['Merkez', 'Akkuş', 'Altınordu', 'Fatsa', 'Gölköy', 'Korgan', 'Kumru', 'Mesudiye', 'Perşembe', 'Ulubey', 'Ünye'],
+      'Trabzon': ['Merkez', 'Akçaabat', 'Araklı', 'Arsin', 'Beşikdüzü', 'Çaykara', 'Maçka', 'Of', 'Ortahisar', 'Sürmene', 'Tonya', 'Vakfıkebir', 'Yomra'],
+      'Rize': ['Merkez', 'Ardeşen', 'Çamlıhemşin', 'Çayeli', 'Derepazarı', 'Fındıklı', 'Güneysu', 'Hemşin', 'İkizdere', 'İyidere', 'Kalkandere', 'Pazar'],
+      'Artvin': ['Merkez', 'Ardanuç', 'Arhavi', 'Borçka', 'Hopa', 'Kemalpaşa', 'Murgul', 'Şavşat', 'Yusufeli'],
+      'Van': ['Merkez', 'Bahçesaray', 'Başkale', 'Çaldıran', 'Çatak', 'Edremit', 'Erciş', 'Gevaş', 'Gürpınar', 'İpekyolu', 'Muradiye', 'Özalp', 'Tuşba'],
+      'Bingöl': ['Merkez', 'Adaklı', 'Genç', 'Karlıova', 'Kiğı', 'Solhan', 'Yayladere', 'Yedisu'],
+      'Bitlis': ['Merkez', 'Adilcevaz', 'Ahlat', 'Güroymak', 'Hizan', 'Mutki', 'Tatvan'],
+      'Malatya': ['Merkez', 'Akçadağ', 'Arapgir', 'Battalgazi', 'Darende', 'Doğanşehir', 'Hekimhan', 'Pütürge', 'Yeşilyurt'],
+      'Elazığ': ['Merkez', 'Ağın', 'Alacakaya', 'Arıcak', 'Baskil', 'Karakoçan', 'Keban', 'Kovancılar', 'Maden', 'Palu', 'Sivrice'],
+      'Diyarbakır': ['Merkez', 'Bağlar', 'Bismil', 'Çermik', 'Çınar', 'Ergani', 'Kayapınar', 'Lice', 'Silvan', 'Sur', 'Yenişehir'],
+      'Gaziantep': ['Merkez', 'Araban', 'İslahiye', 'Karkamış', 'Nizip', 'Nurdağı', 'Oğuzeli', 'Şahinbey', 'Şehitkamil', 'Yavuzeli'],
+      'Şanlıurfa': ['Merkez', 'Akçakale', 'Birecik', 'Bozova', 'Ceylanpınar', 'Eyyübiye', 'Halfeti', 'Haliliye', 'Harran', 'Hilvan', 'Karaköprü', 'Siverek', 'Suruç', 'Viranşehir'],
+      'Balıkesir': ['Merkez', 'Altıeylül', 'Ayvalık', 'Bandırma', 'Bigadiç', 'Burhaniye', 'Dursunbey', 'Edremit', 'Erdek', 'Gönen', 'Karesi', 'Susurluk'],
+      'Çanakkale': ['Merkez', 'Ayvacık', 'Bayramiç', 'Biga', 'Bozcaada', 'Çan', 'Eceabat', 'Ezine', 'Gelibolu', 'Gökçeada', 'Lapseki', 'Yenice'],
+      'Sakarya': ['Merkez', 'Adapazarı', 'Akyazı', 'Arifiye', 'Erenler', 'Geyve', 'Hendek', 'Karasu', 'Pamukova', 'Sapanca', 'Serdivan'],
+      'Kocaeli': ['Merkez', 'Başiskele', 'Çayırova', 'Darıca', 'Derince', 'Dilovası', 'Gebze', 'Gölcük', 'İzmit', 'Kandıra', 'Karamürsel', 'Kartepe', 'Körfez'],
+      'Kastamonu': ['Merkez', 'Araç', 'Azdavay', 'Cide', 'Çatalzeytin', 'Daday', 'İnebolu', 'Küre', 'Taşköprü', 'Tosya'],
+      'Zonguldak': ['Merkez', 'Alaplı', 'Çaycuma', 'Devrek', 'Ereğli', 'Gökçebey', 'Kilimli', 'Kozlu'],
+      'Bolu': ['Merkez', 'Dörtdivan', 'Gerede', 'Göynük', 'Kıbrıscık', 'Mengen', 'Mudurnu', 'Seben', 'Yeniçağa'],
+      'Düzce': ['Merkez', 'Akçakoca', 'Cumayeri', 'Çilimli', 'Gölyaka', 'Gümüşova', 'Kaynaşlı', 'Yığılca']
+    };
+    function populateTrDistricts(cityName) {
+      const dSel = document.getElementById('trDistrictSelect');
+      if (!dSel) return;
+      const list = TR_DISTRICTS[cityName] || ['Merkez'];
+      dSel.innerHTML = list.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join('');
     }
     async function resolveTurkeyCoords(cityName, districtName) {
       const city = TR_CITIES.find(c => c.n === cityName) || TR_CITIES[0];
@@ -2049,16 +2106,16 @@
       return { lat: city.lat, lon: city.lon };
     }
     document.getElementById('trPreviewWeatherBtn')?.addEventListener('click', async () => {
-      const city = document.getElementById('trCitySelect').value, dist = document.getElementById('trDistrictInput').value.trim(), box = document.getElementById('trWeatherPreview');
-      box.textContent = `${city}${dist ? ' / ' + dist : ''} hava durumu alınıyor...`; box.classList.remove('hidden');
-      try { const c = await resolveTurkeyCoords(city, dist); const w = await fetchWeatherByCoords(c.lat, c.lon); box.textContent = `📍 ${city}${dist ? ' / ' + dist : ''} (${c.lat}, ${c.lon}) — 🌡️ ${w.temp}°C · 💧 Nem %${w.humidity} · 🌧️ ${w.precipitation ?? 0} mm${w.rainProb != null ? ' (%' + w.rainProb + ')' : ''}`; }
+      const city = document.getElementById('trCitySelect').value, dist = document.getElementById('trDistrictSelect')?.value || '', plateau = document.getElementById('trPlateauInput')?.value.trim() || '', regionLabel = [city, dist && dist !== 'Merkez' ? dist : '', plateau].filter(Boolean).join(' / '), box = document.getElementById('trWeatherPreview');
+      box.textContent = `${regionLabel} hava durumu alınıyor...`; box.classList.remove('hidden');
+      try { const c = await resolveTurkeyCoords(city, plateau || (dist && dist !== 'Merkez' ? dist : '')); const w = await fetchWeatherByCoords(c.lat, c.lon); box.textContent = `📍 ${regionLabel} (${c.lat}, ${c.lon}) — 🌡️ ${w.temp}°C · 💧 Nem %${w.humidity} · 🌧️ ${w.precipitation ?? 0} mm${w.rainProb != null ? ' (%' + w.rainProb + ')' : ''}`; }
       catch { box.textContent = 'Hava durumu alınamadı (çevrim dışı olabilirsiniz). Bölgeyi yine de ekleyebilirsiniz.'; }
     });
     document.getElementById('trAddRegionBtn')?.addEventListener('click', async () => {
-      const city = document.getElementById('trCitySelect').value, dist = document.getElementById('trDistrictInput').value.trim(), fullName = dist ? `${city} / ${dist}` : city;
-      const c = await resolveTurkeyCoords(city, dist); let weather = null; try { weather = await fetchWeatherByCoords(c.lat, c.lon); } catch {}
+      const city = document.getElementById('trCitySelect').value, dist = document.getElementById('trDistrictSelect')?.value || '', plateau = document.getElementById('trPlateauInput')?.value.trim() || '', fullName = [city, dist && dist !== 'Merkez' ? dist : '', plateau].filter(Boolean).join(' / ');
+      const c = await resolveTurkeyCoords(city, plateau || (dist && dist !== 'Merkez' ? dist : '')); let weather = null; try { weather = await fetchWeatherByCoords(c.lat, c.lon); } catch {}
       const regions = load(KEYS.regions, []); regions.unshift({ id: uid('reg'), name: fullName, lat: c.lat, lon: c.lon, weather, createdAt: new Date().toISOString() }); save(KEYS.regions, regions);
-      document.getElementById('trDistrictInput').value = ''; const box = document.getElementById('trWeatherPreview');
+      document.getElementById('trPlateauInput').value = ''; const box = document.getElementById('trWeatherPreview');
       box.textContent = weather ? `✅ "${fullName}" eklendi — 🌡️ ${weather.temp}°C, Nem %${weather.humidity}` : `✅ "${fullName}" eklendi (çevrim dışı).`; box.classList.remove('hidden'); renderAll();
     });
     function renderStatsCharts() {
