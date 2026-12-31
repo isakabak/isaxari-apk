@@ -128,3 +128,33 @@ jobs:
         with:
           name: isaxari-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Build & sign Release APK (optional)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        if: env.KEYSTORE_BASE64 != ''
+        run: |
+          cd android
+          ./gradlew assembleRelease
+          UNSIGNED_APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+          echo "$KEYSTORE_BASE64" | base64 --decode > release.keystore
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          "$BUILD_TOOLS/zipalign" -v -p 4 "$UNSIGNED_APK" app/build/outputs/apk/release/app-release-aligned.apk
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks release.keystore \
+            --ks-pass "pass:$KEYSTORE_PASSWORD" \
+            --ks-key-alias "$KEY_ALIAS" \
+            --key-pass "pass:$KEY_PASSWORD" \
+            --out app/build/outputs/apk/release/isaxari-release.apk \
+            app/build/outputs/apk/release/app-release-aligned.apk
+          rm -f release.keystore
+
+      - name: Upload Release APK (optional)
+        if: ${{ hashFiles('android/app/build/outputs/apk/release/isaxari-release.apk') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: isaxari-release-apk
+          path: android/app/build/outputs/apk/release/isaxari-release.apk
