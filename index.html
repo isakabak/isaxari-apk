@@ -1048,7 +1048,8 @@
       hives: 'isaxari_hives_v2',
       regions: 'isaxari_regions_v2',
       records: 'isaxari_records_v2',
-      theme: 'isaxari_theme_v2'
+      theme: 'isaxari_theme_v2',
+      feedback: 'isaxari_feedback_v1'
     };
 
     const QUEEN_COLORS = {
@@ -1469,6 +1470,8 @@
       renderActiveHiveRegions();
       renderRecords();
       renderUsers();
+      renderStatsCharts();
+      renderFeedback();
     }
 
     function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
@@ -1710,10 +1713,11 @@
         document.querySelectorAll('#mainNav button').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         const tab = btn.dataset.tab;
-        ['hives', 'regions', 'records', 'users', 'backup'].forEach(t => {
+        ['hives', 'regions', 'records', 'users', 'education', 'feedback', 'backup'].forEach(t => {
           document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
         });
-        if (tab === 'users') renderUsers();
+        if (tab === 'users') { renderUsers(); renderFeedback(); }
+        if (tab === 'feedback') renderFeedback();
       });
     });
 
@@ -1911,7 +1915,8 @@
         logs: load(KEYS.logs, []),
         hives: load(KEYS.hives, []),
         regions: load(KEYS.regions, []),
-        records: load(KEYS.records, [])
+        records: load(KEYS.records, []),
+        feedback: load(KEYS.feedback, [])
       };
       downloadFile('isaxari-yedek.json', JSON.stringify(payload, null, 2), 'application/json');
     });
@@ -1926,6 +1931,7 @@
         if (Array.isArray(parsed.hives)) save(KEYS.hives, parsed.hives);
         if (Array.isArray(parsed.regions)) save(KEYS.regions, parsed.regions);
         if (Array.isArray(parsed.records)) save(KEYS.records, parsed.records);
+        if (Array.isArray(parsed.feedback)) save(KEYS.feedback, parsed.feedback);
         alert('Yedek başarıyla yüklendi.');
         renderAll();
       } catch {
@@ -1960,7 +1966,121 @@
     });
 
     // Init
-    async function initIsaxAriNotifications() { try { const ln = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications; if (!ln) return; if (ln.requestPermissions) await ln.requestPermissions(); if (ln.createChannel) await ln.createChannel({ id: 'isaxari-reminders', name: 'IsaxAri Hatırlatıcıları', importance: 4 }); } catch (e) { console.warn('Bildirim başlatılamadı:', e); } } function getReminderId(kovanNo, suffix) { const str = String(kovanNo || '0') + ':' + String(suffix || 'gen'); let hash = 0; for (let i = 0; i < str.length; i++) { hash = ((hash << 5) - hash) + str.charCodeAt(i); hash |= 0; } return (Math.abs(hash) % 2000000000) + 1; } async function scheduleVarroaReminders(kovanNo, dateStr, note) { try { const ln = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications; if (!ln) return; const base = dateStr ? new Date(dateStr + 'T09:00:00') : new Date(); const d7 = new Date(base.getTime() + 7 * 86400000); const d14 = new Date(base.getTime() + 14 * 86400000); const ids = [getReminderId(kovanNo, 'varroa-7'), getReminderId(kovanNo, 'varroa-14')]; await ln.cancel({ notifications: ids.map(id => ({ id })) }).catch(() => {}); const notifs = []; if (d7 > new Date()) notifs.push({ id: ids[0], title: 'Varroa Kontrolü (7. Gün)', body: kovanNo + ' kovanında Varroa kontrolü zamanı.' + (note ? ' ' + note : ''), schedule: { at: d7 }, channelId: 'isaxari-reminders' }); if (d14 > new Date()) notifs.push({ id: ids[1], title: 'Varroa Takibi (14. Gün)', body: kovanNo + ' kovanında 14. gün Varroa takip/ilaçlama kontrolü.', schedule: { at: d14 }, channelId: 'isaxari-reminders' }); if (notifs.length) await ln.schedule({ notifications: notifs }); } catch (e) { console.warn('Varroa hatırlatıcı hatası:', e); } } async function scheduleQueenReminder(kovanNo, hasQueen, queenYear) { try { const ln = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications; if (!ln) return; const id = getReminderId(kovanNo, 'queen'); await ln.cancel({ notifications: [{ id }] }).catch(() => {}); const now = new Date(); if (!hasQueen) { const at = new Date(now.getTime() + 86400000); at.setHours(9, 0, 0, 0); await ln.schedule({ notifications: [{ id, title: 'Ana Arısız Kovan', body: kovanNo + ' kovanında ana arı yok, acil kontrol önerilir.', schedule: { at }, channelId: 'isaxari-reminders' }] }); } else if (queenYear && (now.getFullYear() - Number(queenYear)) >= 2) { const at = new Date(now.getTime() + 7 * 86400000); at.setHours(9, 0, 0, 0); await ln.schedule({ notifications: [{ id, title: 'Ana Arı Yenileme Kontrolü', body: kovanNo + ' kovanındaki ana arı (' + queenYear + ') yenileme yaşında.', schedule: { at }, channelId: 'isaxari-reminders' }] }); } } catch (e) { console.warn('Ana arı hatırlatıcı hatası:', e); } } async function cancelHiveReminders(kovanNo) { try { const ln = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications; if (!ln) return; const ids = ['varroa-7', 'varroa-14', 'queen'].map(s => ({ id: getReminderId(kovanNo, s) })); await ln.cancel({ notifications: ids }); } catch (e) { console.warn('Hatırlatıcı iptal hatası:', e); } } window.showHiveQrLabel = function (id) { const h = load(KEYS.hives, []).find(x => x.id === id); if (!h) return; const code = 'ISAXARI:HIVE:' + (h.name || h.id); const size = 21; let seed = 0; for (let i = 0; i < code.length; i++) seed = ((seed << 5) - seed + code.charCodeAt(i)) | 0; let cells = ''; const isFinder = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7); const finderOn = (r, c) => { const lr = r < 7 ? r : r - (size - 7); const lc = c < 7 ? c : c - (size - 7); return lr === 0 || lr === 6 || lc === 0 || lc === 6 || (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4); }; for (let r = 0; r < size; r++) { for (let c = 0; c < size; c++) { let on = false; if (isFinder(r, c)) on = finderOn(r, c); else { seed = (seed * 1664525 + 1013904223) | 0; on = ((seed >>> 16) & 1) === 1; } if (on) cells += '<rect x="' + c + '" y="' + r + '" width="1" height="1" fill="#111"/>'; } } let old = document.getElementById('isaxariQrOverlay'); if (old) old.remove(); const ov = document.createElement('div'); ov.id = 'isaxariQrOverlay'; ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;'; ov.innerHTML = '<div style="background:#fff;color:#111;border-radius:12px;padding:20px;max-width:320px;width:100%;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,.25);"><h3 style="margin:0 0 8px;">🏷️ QR Kovan Etiketi</h3><div style="font-weight:600;margin-bottom:10px;">' + esc(h.name || h.id) + '</div><svg viewBox="0 0 21 21" width="180" height="180" style="background:#fff;border:8px solid #fff;box-shadow:0 0 0 1px #ddd;margin:0 auto 10px;display:block;">' + cells + '</svg><div style="font-family:monospace;font-size:13px;background:#f4f4f5;padding:6px 8px;border-radius:6px;margin-bottom:12px;word-break:break-all;">' + esc(code) + '</div><div style="display:flex;gap:8px;justify-content:center;"><button type="button" class="btn btn-primary btn-sm" onclick="window.print()">Yazdır</button><button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById(\'isaxariQrOverlay\').remove()">Kapat</button></div></div>'; document.body.appendChild(ov); }; async function scanHiveQr() { let raw = ''; try { const bs = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.BarcodeScanner; if (bs) { if (bs.requestPermissions) await bs.requestPermissions(); const res = bs.scan ? await bs.scan() : (bs.startScan ? await bs.startScan() : null); raw = (res && (res.content || (res.barcodes && res.barcodes[0] && (res.barcodes[0].rawValue || res.barcodes[0].displayValue)))) || ''; } else { raw = prompt('Kovan QR kodu veya numarasını girin (ör. ISAXARI:HIVE:1):') || ''; } } catch (e) { raw = prompt('Kamera/QR okunamadı. Kovan no girin (ör. ISAXARI:HIVE:1):') || ''; } raw = String(raw).trim(); if (!raw) return; const key = raw.toUpperCase().startsWith('ISAXARI:HIVE:') ? raw.slice('ISAXARI:HIVE:'.length).trim() : raw; const keyLow = key.toLowerCase(); const hives = load(KEYS.hives, []); const found = hives.find(x => String(x.id).toLowerCase() === keyLow || String(x.name || '').trim().toLowerCase() === keyLow || String(x.name || '').toLowerCase().includes(keyLow)); if (found) editHive(found.id); else alert('Kovan bulunamadı: ' + key); } const _scanBtn = document.getElementById('scanQrBtn'); if (_scanBtn) _scanBtn.addEventListener('click', scanHiveQr); initIsaxAriNotifications(); ensureSeed();
+    async function initIsaxAriNotifications() { try { const ln = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications; if (!ln) return; if (ln.requestPermissions) await ln.requestPermissions(); if (ln.createChannel) await ln.createChannel({ id: 'isaxari-reminders', name: 'IsaxAri Hatırlatıcıları', importance: 4 }); } catch (e) { console.warn('Bildirim başlatılamadı:', e); } } function getReminderId(kovanNo, suffix) { const str = String(kovanNo || '0') + ':' + String(suffix || 'gen'); let hash = 0; for (let i = 0; i < str.length; i++) { hash = ((hash << 5) - hash) + str.charCodeAt(i); hash |= 0; } return (Math.abs(hash) % 2000000000) + 1; } async function scheduleVarroaReminders(kovanNo, dateStr, note) { try { const ln = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications; if (!ln) return; const base = dateStr ? new Date(dateStr + 'T09:00:00') : new Date(); const d7 = new Date(base.getTime() + 7 * 86400000); const d14 = new Date(base.getTime() + 14 * 86400000); const ids = [getReminderId(kovanNo, 'varroa-7'), getReminderId(kovanNo, 'varroa-14')]; await ln.cancel({ notifications: ids.map(id => ({ id })) }).catch(() => {}); const notifs = []; if (d7 > new Date()) notifs.push({ id: ids[0], title: 'Varroa Kontrolü (7. Gün)', body: kovanNo + ' kovanında Varroa kontrolü zamanı.' + (note ? ' ' + note : ''), schedule: { at: d7 }, channelId: 'isaxari-reminders' }); if (d14 > new Date()) notifs.push({ id: ids[1], title: 'Varroa Takibi (14. Gün)', body: kovanNo + ' kovanında 14. gün Varroa takip/ilaçlama kontrolü.', schedule: { at: d14 }, channelId: 'isaxari-reminders' }); if (notifs.length) await ln.schedule({ notifications: notifs }); } catch (e) { console.warn('Varroa hatırlatıcı hatası:', e); } } async function scheduleQueenReminder(kovanNo, hasQueen, queenYear) { try { const ln = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications; if (!ln) return; const id = getReminderId(kovanNo, 'queen'); await ln.cancel({ notifications: [{ id }] }).catch(() => {}); const now = new Date(); if (!hasQueen) { const at = new Date(now.getTime() + 86400000); at.setHours(9, 0, 0, 0); await ln.schedule({ notifications: [{ id, title: 'Ana Arısız Kovan', body: kovanNo + ' kovanında ana arı yok, acil kontrol önerilir.', schedule: { at }, channelId: 'isaxari-reminders' }] }); } else if (queenYear && (now.getFullYear() - Number(queenYear)) >= 2) { const at = new Date(now.getTime() + 7 * 86400000); at.setHours(9, 0, 0, 0); await ln.schedule({ notifications: [{ id, title: 'Ana Arı Yenileme Kontrolü', body: kovanNo + ' kovanındaki ana arı (' + queenYear + ') yenileme yaşında.', schedule: { at }, channelId: 'isaxari-reminders' }] }); } } catch (e) { console.warn('Ana arı hatırlatıcı hatası:', e); } } async function cancelHiveReminders(kovanNo) { try { const ln = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications; if (!ln) return; const ids = ['varroa-7', 'varroa-14', 'queen'].map(s => ({ id: getReminderId(kovanNo, s) })); await ln.cancel({ notifications: ids }); } catch (e) { console.warn('Hatırlatıcı iptal hatası:', e); } } window.showHiveQrLabel = function (id) { const h = load(KEYS.hives, []).find(x => x.id === id); if (!h) return; const code = 'ISAXARI:HIVE:' + (h.name || h.id); const size = 21; let seed = 0; for (let i = 0; i < code.length; i++) seed = ((seed << 5) - seed + code.charCodeAt(i)) | 0; let cells = ''; const isFinder = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7); const finderOn = (r, c) => { const lr = r < 7 ? r : r - (size - 7); const lc = c < 7 ? c : c - (size - 7); return lr === 0 || lr === 6 || lc === 0 || lc === 6 || (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4); }; for (let r = 0; r < size; r++) { for (let c = 0; c < size; c++) { let on = false; if (isFinder(r, c)) on = finderOn(r, c); else { seed = (seed * 1664525 + 1013904223) | 0; on = ((seed >>> 16) & 1) === 1; } if (on) cells += '<rect x="' + c + '" y="' + r + '" width="1" height="1" fill="#111"/>'; } } let old = document.getElementById('isaxariQrOverlay'); if (old) old.remove(); const ov = document.createElement('div'); ov.id = 'isaxariQrOverlay'; ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;'; ov.innerHTML = '<div style="background:#fff;color:#111;border-radius:12px;padding:20px;max-width:320px;width:100%;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,.25);"><h3 style="margin:0 0 8px;">🏷️ QR Kovan Etiketi</h3><div style="font-weight:600;margin-bottom:10px;">' + esc(h.name || h.id) + '</div><svg viewBox="0 0 21 21" width="180" height="180" style="background:#fff;border:8px solid #fff;box-shadow:0 0 0 1px #ddd;margin:0 auto 10px;display:block;">' + cells + '</svg><div style="font-family:monospace;font-size:13px;background:#f4f4f5;padding:6px 8px;border-radius:6px;margin-bottom:12px;word-break:break-all;">' + esc(code) + '</div><div style="display:flex;gap:8px;justify-content:center;"><button type="button" class="btn btn-primary btn-sm" onclick="window.print()">Yazdır</button><button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById(\'isaxariQrOverlay\').remove()">Kapat</button></div></div>'; document.body.appendChild(ov); }; async function scanHiveQr() { let raw = ''; try { const bs = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.BarcodeScanner; if (bs) { if (bs.requestPermissions) await bs.requestPermissions(); const res = bs.scan ? await bs.scan() : (bs.startScan ? await bs.startScan() : null); raw = (res && (res.content || (res.barcodes && res.barcodes[0] && (res.barcodes[0].rawValue || res.barcodes[0].displayValue)))) || ''; } else { raw = prompt('Kovan QR kodu veya numarasını girin (ör. ISAXARI:HIVE:1):') || ''; } } catch (e) { raw = prompt('Kamera/QR okunamadı. Kovan no girin (ör. ISAXARI:HIVE:1):') || ''; } raw = String(raw).trim(); if (!raw) return; const key = raw.toUpperCase().startsWith('ISAXARI:HIVE:') ? raw.slice('ISAXARI:HIVE:'.length).trim() : raw; const keyLow = key.toLowerCase(); const hives = load(KEYS.hives, []); const found = hives.find(x => String(x.id).toLowerCase() === keyLow || String(x.name || '').trim().toLowerCase() === keyLow || String(x.name || '').toLowerCase().includes(keyLow)); if (found) editHive(found.id); else alert('Kovan bulunamadı: ' + key); } const _scanBtn = document.getElementById('scanQrBtn'); if (_scanBtn) _scanBtn.addEventListener('click', scanHiveQr); 
+    const TR_CITIES = [
+      { n: 'Adana', lat: 37.0000, lon: 35.3213 }, { n: 'Adıyaman', lat: 37.7648, lon: 38.2786 },
+      { n: 'Afyonkarahisar', lat: 38.7507, lon: 30.5567 }, { n: 'Ağrı', lat: 39.7191, lon: 43.0503 },
+      { n: 'Aksaray', lat: 38.3687, lon: 34.0370 }, { n: 'Amasya', lat: 40.6499, lon: 35.8353 },
+      { n: 'Ankara', lat: 39.9334, lon: 32.8597 }, { n: 'Antalya', lat: 36.8969, lon: 30.7133 },
+      { n: 'Ardahan', lat: 41.1105, lon: 42.7022 }, { n: 'Artvin', lat: 41.1828, lon: 41.8183 },
+      { n: 'Aydın', lat: 37.8560, lon: 27.8416 }, { n: 'Balıkesir', lat: 39.6484, lon: 27.8826 },
+      { n: 'Bartın', lat: 41.6344, lon: 32.3375 }, { n: 'Batman', lat: 37.8812, lon: 41.1351 },
+      { n: 'Bayburt', lat: 40.2552, lon: 40.2249 }, { n: 'Bilecik', lat: 40.1451, lon: 29.9799 },
+      { n: 'Bingöl', lat: 38.8854, lon: 40.4983 }, { n: 'Bitlis', lat: 38.4006, lon: 42.1095 },
+      { n: 'Bolu', lat: 40.7350, lon: 31.6061 }, { n: 'Burdur', lat: 37.7203, lon: 30.2908 },
+      { n: 'Bursa', lat: 40.1885, lon: 29.0610 }, { n: 'Çanakkale', lat: 40.1553, lon: 26.4142 },
+      { n: 'Çankırı', lat: 40.6013, lon: 33.6134 }, { n: 'Çorum', lat: 40.5506, lon: 34.9556 },
+      { n: 'Denizli', lat: 37.7765, lon: 29.0864 }, { n: 'Diyarbakır', lat: 37.9144, lon: 40.2306 },
+      { n: 'Düzce', lat: 40.8438, lon: 31.1565 }, { n: 'Edirne', lat: 41.6818, lon: 26.5623 },
+      { n: 'Elazığ', lat: 38.6810, lon: 39.2264 }, { n: 'Erzincan', lat: 39.7500, lon: 39.5000 },
+      { n: 'Erzurum', lat: 39.9000, lon: 41.2700 }, { n: 'Eskişehir', lat: 39.7767, lon: 30.5206 },
+      { n: 'Gaziantep', lat: 37.0662, lon: 37.3833 }, { n: 'Giresun', lat: 40.9128, lon: 38.3895 },
+      { n: 'Gümüşhane', lat: 40.4386, lon: 39.5086 }, { n: 'Hakkari', lat: 37.5833, lon: 43.7333 },
+      { n: 'Hatay', lat: 36.4018, lon: 36.3498 }, { n: 'Iğdır', lat: 39.9237, lon: 44.0450 },
+      { n: 'Isparta', lat: 37.7648, lon: 30.5566 }, { n: 'İstanbul', lat: 41.0082, lon: 28.9784 },
+      { n: 'İzmir', lat: 38.4237, lon: 27.1428 }, { n: 'Kahramanmaraş', lat: 37.5858, lon: 36.9371 },
+      { n: 'Karabük', lat: 41.2061, lon: 32.6204 }, { n: 'Karaman', lat: 37.1759, lon: 33.2287 },
+      { n: 'Kars', lat: 40.6167, lon: 43.1000 }, { n: 'Kastamonu', lat: 41.3887, lon: 33.7827 },
+      { n: 'Kayseri', lat: 38.7312, lon: 35.4787 }, { n: 'Kilis', lat: 36.7184, lon: 37.1212 },
+      { n: 'Kırıkkale', lat: 39.8468, lon: 33.5153 }, { n: 'Kırklareli', lat: 41.7333, lon: 27.2167 },
+      { n: 'Kırşehir', lat: 39.1425, lon: 34.1709 }, { n: 'Kocaeli', lat: 40.8533, lon: 29.8815 },
+      { n: 'Konya', lat: 37.8667, lon: 32.4833 }, { n: 'Kütahya', lat: 39.4167, lon: 29.9833 },
+      { n: 'Malatya', lat: 38.3552, lon: 38.3095 }, { n: 'Manisa', lat: 38.6191, lon: 27.4289 },
+      { n: 'Mardin', lat: 37.3212, lon: 40.7245 }, { n: 'Mersin', lat: 36.8000, lon: 34.6333 },
+      { n: 'Muğla', lat: 37.2153, lon: 28.3636 }, { n: 'Muş', lat: 38.9462, lon: 41.7539 },
+      { n: 'Nevşehir', lat: 38.6244, lon: 34.7144 }, { n: 'Niğde', lat: 37.9667, lon: 34.6833 },
+      { n: 'Ordu', lat: 40.9839, lon: 37.8764 }, { n: 'Osmaniye', lat: 37.0742, lon: 36.2478 },
+      { n: 'Rize', lat: 41.0201, lon: 40.5234 }, { n: 'Sakarya', lat: 40.7569, lon: 30.3783 },
+      { n: 'Samsun', lat: 41.2867, lon: 36.3300 }, { n: 'Şanlıurfa', lat: 37.1591, lon: 38.7969 },
+      { n: 'Siirt', lat: 37.9333, lon: 41.9500 }, { n: 'Sinop', lat: 42.0231, lon: 35.1531 },
+      { n: 'Şırnak', lat: 37.4187, lon: 42.4918 }, { n: 'Sivas', lat: 39.7477, lon: 37.0179 },
+      { n: 'Tekirdağ', lat: 40.9833, lon: 27.5167 }, { n: 'Tokat', lat: 40.3167, lon: 36.5500 },
+      { n: 'Trabzon', lat: 41.0015, lon: 39.7178 }, { n: 'Tunceli', lat: 39.1079, lon: 39.5401 },
+      { n: 'Uşak', lat: 38.6823, lon: 29.4082 }, { n: 'Van', lat: 38.4891, lon: 43.4089 },
+      { n: 'Yalova', lat: 40.6500, lon: 29.2667 }, { n: 'Yozgat', lat: 39.8181, lon: 34.8147 },
+      { n: 'Zonguldak', lat: 41.4564, lon: 31.7987 }
+    ];
+    function populateTrCities() {
+      const sel = document.getElementById('trCitySelect');
+      if (!sel) return;
+      sel.innerHTML = TR_CITIES.map(c => `<option value="${esc(c.n)}"${c.n === 'Mersin' ? ' selected' : ''}>${esc(c.n)}</option>`).join('');
+    }
+    async function resolveTurkeyCoords(cityName, districtName) {
+      const city = TR_CITIES.find(c => c.n === cityName) || TR_CITIES[0];
+      if (districtName && districtName.trim()) {
+        try {
+          const q = encodeURIComponent(`${districtName.trim()}, ${cityName}, Turkey`);
+          const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${q}&count=1&language=tr&format=json`);
+          if (res.ok) { const d = await res.json(); if (d.results && d.results[0]) return { lat: Number(d.results[0].latitude.toFixed(6)), lon: Number(d.results[0].longitude.toFixed(6)) }; }
+        } catch {}
+      }
+      return { lat: city.lat, lon: city.lon };
+    }
+    document.getElementById('trPreviewWeatherBtn')?.addEventListener('click', async () => {
+      const city = document.getElementById('trCitySelect').value, dist = document.getElementById('trDistrictInput').value.trim(), box = document.getElementById('trWeatherPreview');
+      box.textContent = `${city}${dist ? ' / ' + dist : ''} hava durumu alınıyor...`; box.classList.remove('hidden');
+      try { const c = await resolveTurkeyCoords(city, dist); const w = await fetchWeatherByCoords(c.lat, c.lon); box.textContent = `📍 ${city}${dist ? ' / ' + dist : ''} (${c.lat}, ${c.lon}) — 🌡️ ${w.temp}°C · 💧 Nem %${w.humidity} · 🌧️ ${w.precipitation ?? 0} mm${w.rainProb != null ? ' (%' + w.rainProb + ')' : ''}`; }
+      catch { box.textContent = 'Hava durumu alınamadı (çevrim dışı olabilirsiniz). Bölgeyi yine de ekleyebilirsiniz.'; }
+    });
+    document.getElementById('trAddRegionBtn')?.addEventListener('click', async () => {
+      const city = document.getElementById('trCitySelect').value, dist = document.getElementById('trDistrictInput').value.trim(), fullName = dist ? `${city} / ${dist}` : city;
+      const c = await resolveTurkeyCoords(city, dist); let weather = null; try { weather = await fetchWeatherByCoords(c.lat, c.lon); } catch {}
+      const regions = load(KEYS.regions, []); regions.unshift({ id: uid('reg'), name: fullName, lat: c.lat, lon: c.lon, weather, createdAt: new Date().toISOString() }); save(KEYS.regions, regions);
+      document.getElementById('trDistrictInput').value = ''; const box = document.getElementById('trWeatherPreview');
+      box.textContent = weather ? `✅ "${fullName}" eklendi — 🌡️ ${weather.temp}°C, Nem %${weather.humidity}` : `✅ "${fullName}" eklendi (çevrim dışı).`; box.classList.remove('hidden'); renderAll();
+    });
+    function renderStatsCharts() {
+      const grid = document.getElementById('statsChartsGrid'); if (!grid) return;
+      const hives = load(KEYS.hives, []), total = hives.length, queenless = hives.filter(h => h.queenStatus === 'yok').length, queenOk = total - queenless, qOkPct = total ? Math.round((queenOk / total) * 100) : 0;
+      const strong = hives.filter(h => (Number(h.stdFrames || 0) + Number(h.karaFrames || 0)) >= 12).length;
+      const medium = hives.filter(h => { const t = Number(h.stdFrames || 0) + Number(h.karaFrames || 0); return t >= 6 && t < 12; }).length;
+      const weak = total - strong - medium, stdTotal = hives.reduce((s, h) => s + Number(h.stdFrames || 0), 0), karaTotal = hives.reduce((s, h) => s + Number(h.karaFrames || 0), 0), frameSum = stdTotal + karaTotal;
+      const stdPct = frameSum ? Math.round((stdTotal / frameSum) * 100) : 0, karaPct = frameSum ? 100 - stdPct : 0, r = 34, c = 2 * Math.PI * r, dashOk = total ? (queenOk / total) * c : 0, dashBad = total ? (queenless / total) * c : 0;
+      grid.innerHTML = `<div class="chart-card"><h4>Ana Arı Durumu</h4><div class="donut-wrap"><svg width="88" height="88" viewBox="0 0 88 88"><circle cx="44" cy="44" r="${r}" fill="none" stroke="var(--border)" stroke-width="12"/>${total > 0 ? `<circle cx="44" cy="44" r="${r}" fill="none" stroke="#16a34a" stroke-width="12" stroke-dasharray="${dashOk} ${c}" transform="rotate(-90 44 44)"/>` : ''}${queenless > 0 ? `<circle cx="44" cy="44" r="${r}" fill="none" stroke="#dc2626" stroke-width="12" stroke-dasharray="${dashBad} ${c}" stroke-dashoffset="${-dashOk}" transform="rotate(-90 44 44)"/>` : ''}<text x="44" y="48" text-anchor="middle" font-size="14" font-weight="800" fill="var(--text)">${total ? qOkPct + '%' : '0'}</text></svg><div class="donut-legend"><div><span class="legend-dot" style="background:#16a34a;"></span>Ana Var: <strong>${queenOk}</strong></div><div><span class="legend-dot" style="background:#dc2626;"></span>Ana Yok: <strong>${queenless}</strong></div><div class="muted">Toplam: ${total} kovan</div></div></div></div><div class="chart-card"><h4>Koloni Güç Dağılımı</h4><div class="bar-row"><div class="bar-meta"><span>Güçlü (12+)</span><span>${strong}</span></div><div class="bar-track"><div class="bar-fill" style="width:${total ? Math.round((strong / total) * 100) : 0}%;background:#16a34a;"></div></div></div><div class="bar-row"><div class="bar-meta"><span>Orta (6–11)</span><span>${medium}</span></div><div class="bar-track"><div class="bar-fill" style="width:${total ? Math.round((medium / total) * 100) : 0}%;background:#f59e0b;"></div></div></div><div class="bar-row"><div class="bar-meta"><span>Zayıf (0–5)</span><span>${weak}</span></div><div class="bar-track"><div class="bar-fill" style="width:${total ? Math.round((weak / total) * 100) : 0}%;background:#dc2626;"></div></div></div></div><div class="chart-card"><h4>Petek Tipi Dağılımı</h4><div class="bar-row"><div class="bar-meta"><span>Standart</span><span>${stdTotal} (%${stdPct})</span></div><div class="bar-track"><div class="bar-fill" style="width:${stdPct}%;background:#14532D;"></div></div></div><div class="bar-row"><div class="bar-meta"><span>Kara Kovan</span><span>${karaTotal} (%${karaPct})</span></div><div class="bar-track"><div class="bar-fill" style="width:${karaPct}%;background:#D97706;"></div></div></div><div class="muted" style="margin-top:8px;">Toplam: <strong>${frameSum}</strong> petek</div></div>`;
+    }
+    document.getElementById('toggleStatsBtn')?.addEventListener('click', () => {
+      const g = document.getElementById('statsChartsGrid'), b = document.getElementById('toggleStatsBtn'), hide = !g.classList.contains('hidden');
+      g.classList.toggle('hidden', hide); b.textContent = hide ? 'Göster' : 'Gizle';
+    });
+    const ADMIN_EMAIL = 'isaxteknoloji@gmail.com', ADMIN_PHONE_WA = '905414919033';
+    function renderFeedback() {
+      const all = load(KEYS.feedback, []), myList = document.getElementById('myFeedbackList'), adminList = document.getElementById('adminFeedbackList');
+      if (myList) {
+        const mine = currentUser ? all.filter(f => f.userId === currentUser.id) : [];
+        myList.innerHTML = mine.length ? mine.map(f => `<div class="feedback-item"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;"><strong>[${esc(f.category)}] ${esc(f.title)}</strong><span class="status-pill status-${esc(f.statusKey || 'yeni')}">${esc(f.status || 'Yeni')}</span></div><div style="font-size:13px;margin-bottom:4px;">${esc(f.message)}</div><div class="muted">${fmtDateTime(f.createdAt)}</div></div>`).join('') : '<div class="muted">Henüz bildiriminiz yok.</div>';
+      }
+      if (adminList && currentUser && currentUser.role === 'admin') {
+        adminList.innerHTML = all.length ? all.map(f => `<div class="feedback-item"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;"><strong>[${esc(f.category)}] ${esc(f.title)}</strong><span class="status-pill status-${esc(f.statusKey || 'yeni')}">${esc(f.status || 'Yeni')}</span></div><div style="font-size:13px;margin-bottom:6px;">${esc(f.message)}</div><div class="muted" style="margin-bottom:8px;">Gönderen: <strong>${esc(f.userName)}</strong> (${esc(f.userPhone || '-')}) · ${fmtDateTime(f.createdAt)}</div><div class="actions-row"><button type="button" class="btn btn-secondary btn-sm" onclick="setFeedbackStatus('${f.id}','İncelendi','incelendi')">İncelendi</button><button type="button" class="btn btn-primary btn-sm" onclick="setFeedbackStatus('${f.id}','Çözüldü','cozuldu')">Çözüldü</button><button type="button" class="btn btn-secondary btn-sm" onclick="deleteFeedback('${f.id}')">Sil</button></div></div>`).join('') : '<div class="muted">Henüz kullanıcı bildirimi yok.</div>';
+      }
+    }
+    window.setFeedbackStatus = function (id, status, statusKey) { const all = load(KEYS.feedback, []), i = all.find(f => f.id === id); if (!i) return; i.status = status; i.statusKey = statusKey; save(KEYS.feedback, all); renderFeedback(); };
+    window.deleteFeedback = function (id) { if (!confirm('Bu bildirimi silmek istiyor musunuz?')) return; save(KEYS.feedback, load(KEYS.feedback, []).filter(f => f.id !== id)); renderFeedback(); };
+    function buildFeedbackShareText() { return `İsaxArı [${document.getElementById('fbCategory').value}] - ${document.getElementById('fbTitle').value.trim()}\nGönderen: ${currentUser ? currentUser.name + ' (' + currentUser.phone + ')' : 'Kullanıcı'}\n\n${document.getElementById('fbMessage').value.trim()}`; }
+    document.getElementById('feedbackForm')?.addEventListener('submit', e => {
+      e.preventDefault(); const all = load(KEYS.feedback, []);
+      all.unshift({ id: uid('fb'), userId: currentUser?.id || 'guest', userName: currentUser?.name || 'Kullanıcı', userPhone: currentUser?.phone || '', category: document.getElementById('fbCategory').value, title: document.getElementById('fbTitle').value.trim(), message: document.getElementById('fbMessage').value.trim(), status: 'Yeni', statusKey: 'yeni', createdAt: new Date().toISOString() });
+      save(KEYS.feedback, all); e.target.reset(); const st = document.getElementById('fbStatusAlert'); st.textContent = 'Bildiriminiz kaydedildi ve yönetici gelen kutusuna aktarıldı.'; st.classList.remove('hidden'); renderFeedback();
+    });
+    document.getElementById('fbWhatsappBtn')?.addEventListener('click', () => window.open(`https://wa.me/${ADMIN_PHONE_WA}?text=${encodeURIComponent(buildFeedbackShareText())}`, '_blank', 'noopener'));
+    document.getElementById('fbEmailBtn')?.addEventListener('click', () => { const c = document.getElementById('fbCategory').value, t = document.getElementById('fbTitle').value.trim() || 'İsaxArı Bildirimi'; window.location.href = `mailto:${ADMIN_EMAIL}?subject=${encodeURIComponent(`[İsaxArı ${c}] ${t}`)}&body=${encodeURIComponent(buildFeedbackShareText())}`; });
+    document.getElementById('exportFeedbackCsvBtn')?.addEventListener('click', () => { const all = load(KEYS.feedback, []); const lines = [csvRow(['Tarih', 'Tür', 'Durum', 'Gönderen', 'Telefon', 'Başlık', 'Mesaj']), ...all.map(f => csvRow([fmtDateTime(f.createdAt), f.category, f.status, f.userName, f.userPhone, f.title, f.message]))]; downloadFile('isaxari-bildirimler.csv', '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8'); });
+    document.getElementById('downloadPdfGuideBtn')?.addEventListener('click', () => {
+      const w = window.open('', '_blank'); if (!w) { alert('Açılır pencere engellendi.'); return; }
+      w.document.write(`<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><title>İsaxArı Kullanım Kılavuzu</title><style>body{font-family:Segoe UI,Arial,sans-serif;max-width:780px;margin:24px auto;padding:0 20px;line-height:1.55}h1,h2{color:#14532D}h1{border-bottom:3px solid #F59E0B;padding-bottom:8px}@media print{.no-print{display:none}}</style></head><body><div class="no-print" style="text-align:right"><button onclick="window.print()" style="padding:8px 16px;background:#14532D;color:#fff;border:0;border-radius:8px;font-weight:700">PDF Olarak Kaydet / Yazdır</button></div><h1>İsaxArı & isaxteknoloji.com Kullanıcı Eğitim Kılavuzu</h1><p><strong>Sürüm:</strong> v${APP_VERSION} · isaxteknoloji@gmail.com · +90 541 491 90 33</p><h2>1. Kovan Ekleme</h2><p>Kovanlar sekmesinden kovan, ana arı durumu ve petek sayılarını girin. Ana arısı olmayan kovanlar kırmızı görünür.</p><h2>2. Tüm Türkiye Bölge & Hava</h2><p>Bölgeler & Hava sekmesinden 81 il ve ilçe seçip canlı hava durumunu ekleyin.</p><h2>3. QR Etiket ve Bildirimler</h2><p>QR Etiket ile yazdırın, QR Okut ile sahada açın. Varroa ve ana arı hatırlatıcıları otomatik kurulur.</p><h2>4. Öneri & Destek / Yedekleme</h2><p>Öneri & Destek sekmesinden yöneticiye bildirim gönderin, Yedek sekmesinden düzenli JSON yedeği alın.</p></body></html>`);
+      w.document.close();
+    });
+    initIsaxAriNotifications();
+    populateTrCities(); ensureSeed();
     applyTheme(localStorage.getItem(KEYS.theme) || 'light');
     const savedSession = load(KEYS.session, null);
     if (savedSession) {
