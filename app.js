@@ -6,7 +6,7 @@ const SESSION_KEY = "isaxari_session_v1";
 const THEME_KEY = "isaxari_theme";
 
 const DEFAULT_USERS = [
-  { username: "isaxari", displayName: "İsa Kabak", password: "1234" }
+  { username: "isaxari", displayName: "İsa Kabak", password: "" }
 ];
 
 const DEFAULT_DATA = {
@@ -1091,6 +1091,15 @@ async function isaxAriYapayZekaSor(soru, kovanOzeti = "") {
 }
 
 /* Kovan Kartı İçin AI Asistan Penceresi (Modal) */
+function escapeAttr(val) {
+  return String(val ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
 function openAiModal(hiveId) {
   const h = state.hives.find((x) => x.id === hiveId);
   if (!h) return;
@@ -1108,7 +1117,7 @@ function openAiModal(hiveId) {
     `
       <div class="field">
         <label>EVREN API Anahtarı</label>
-        <input id="aiKeyInput" type="password" value="${savedKey}" placeholder="evren_llm_..." />
+        <input id="aiKeyInput" type="password" value="${escapeAttr(savedKey)}" placeholder="evren_llm_..." />
       </div>
       <div class="field">
         <label>Sorunuz</label>
