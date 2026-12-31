@@ -1337,6 +1337,28 @@
       }).join('');
     }
 
+    window.fetchWeatherForHiveRegionName = async function (regionName) {
+      try {
+        const c = await resolveTurkeyCoords('Mersin', regionName);
+        const weather = await fetchWeatherByCoords(c.lat, c.lon);
+        const regions = load(KEYS.regions, []);
+        const existing = regions.find(r => r.name.toLowerCase() === regionName.toLowerCase());
+        if (existing) { existing.lat = c.lat; existing.lon = c.lon; existing.weather = weather; }
+        else { regions.unshift({ id: uid('reg'), name: regionName, lat: c.lat, lon: c.lon, weather, createdAt: new Date().toISOString() }); }
+        save(KEYS.regions, regions);
+        const hives = load(KEYS.hives, []);
+        hives.forEach(h => {
+          if ((h.regionName || '').trim().toLowerCase() === regionName.toLowerCase()) {
+            h.lat = c.lat; h.lon = c.lon; h.weather = weather;
+          }
+        });
+        save(KEYS.hives, hives);
+        renderAll();
+      } catch (e) {
+        alert('Hava durumu getirilemedi: ' + e.message);
+      }
+    };
+
     function renderActiveHiveRegions() {
   const listEl = document.getElementById('activeHiveRegionsList');
   const badgeEl = document.getElementById('activeRegionsCountBadge');
@@ -1372,7 +1394,7 @@
         </div>
         ${g.queenless > 0 ? `<span class="badge-soft badge-red">${g.queenless} ana arı yok</span>` : '<span class="badge-soft badge-ok">Aktif</span>'}
       </div>
-      ${g.weather ? `<div class="weather-box"><span>🌡️ ${g.weather.temp}°C</span><span>💧 Nem %${g.weather.humidity}</span><span>🌧️ ${g.weather.precipitation ?? 0} mm${g.weather.rainProb != null ? ` (%${g.weather.rainProb})` : ''}</span></div>` : '<div class="muted">Bu bölge için henüz hava durumu verisi yok.</div>'}
+      ${g.weather ? `<div class="weather-box"><span>🌡️ ${g.weather.temp}°C</span><span>💧 Nem %${g.weather.humidity}</span><span>🌧️ ${g.weather.precipitation ?? 0} mm${g.weather.rainProb != null ? ` (%${g.weather.rainProb})` : ''}</span></div>` : `<div class="actions-row" style="margin-top:6px;"><button type="button" class="btn btn-secondary btn-sm" onclick="fetchWeatherForHiveRegionName('${esc(g.name).replace(/'/g, "\'")}')">🌦️ Canlı Hava Getir</button></div>`}
     </article>
   `).join('')}</div>`;
 }
