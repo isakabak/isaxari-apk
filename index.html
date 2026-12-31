@@ -903,6 +903,24 @@
   </div>
 
   <script>
+    const APP_VERSION = '2.5.0';
+    const UPDATE_CHECK_URL = 'https://isaxteknoloji.com/version.json';
+
+    async function checkForAppUpdate() {
+      try {
+        const res = await fetch(UPDATE_CHECK_URL, { cache: 'no-store' });
+        if (!res.ok) return;
+        const info = await res.json();
+        if (info && info.version && info.version !== APP_VERSION) {
+          const msg = `Yeni İsaxArı sürümü mevcut: v${info.version} (Mevcut: v${APP_VERSION})` +
+            (info.notes ? `\n\n${info.notes}` : '') +
+            '\n\nİndirme sayfasını açmak ister misiniz?';
+          if (info.downloadUrl && confirm(msg)) {
+            window.open(info.downloadUrl, '_blank', 'noopener');
+          }
+        }
+      } catch {}
+    }
     const KEYS = {
       users: 'isaxari_users_v2',
       session: 'isaxari_session_v2',
@@ -1576,7 +1594,7 @@
       } catch (e) { alert(e.message); }
     });
 
-    let tempHiveWeather = null; if (typeof scheduleQueenReminder === 'function') scheduleQueenReminder(data.name || data.id, data.queenStatus !== 'yok', data.queenYear);
+    let tempHiveWeather = null;
     document.getElementById('hiveFetchWeatherBtn').addEventListener('click', async () => {
       const lat = parseFloat(document.getElementById('hiveLat').value);
       const lon = parseFloat(document.getElementById('hiveLon').value);
@@ -1617,6 +1635,7 @@
       if (idx >= 0) hives[idx] = data;
       else hives.unshift(data);
       save(KEYS.hives, hives);
+      if (typeof scheduleQueenReminder === 'function') scheduleQueenReminder(data.name || data.id, data.queenStatus !== 'yok', data.queenYear);
       tempHiveWeather = null;
       closeModal('hiveModal');
       renderAll();
@@ -1787,6 +1806,7 @@
       const u = load(KEYS.users, []).find(x => x.id === savedSession);
       if (u) enterApp(u);
     }
+    setTimeout(checkForAppUpdate, 1500);
   </script>
 </body>
 </html>
